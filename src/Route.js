@@ -1,6 +1,6 @@
-import React, { lazy, useEffect } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { Method } from "./config/Init.js";
+import React, { lazy, useEffect, useState } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Method, API } from "./config/Init.js";
 
 const Home = lazy(() => import("./Components/Home"));
 const Service = lazy(() => import("./Components/Service"));
@@ -52,11 +52,120 @@ function CustomerProtectedRoute() {
 }
 
 function TableProtectedRoute() {
-        const isLoggedIn = Method.checkLoginStatus().status === 200;
-        if (!isLoggedIn) return <LoginRedirect />;
+        const navigate = useNavigate();
+        const customerdata = Method.checkLoginStatus();
+        const [tableState, setTableState] = useState({
+                checking: true,
+                isValid: false,
+                tableFreed: false
+        });
 
-        const hasSelectedTable = Method.checkSelectedTable().status === 200;
-        return hasSelectedTable ? <Outlet /> : <Navigate to="/dine-in/select-table" replace />;
+        useEffect(() => {
+                let isMounted = true;
+                const verifySession = async () => {
+                        if (customerdata.status !== 200) return;
+
+                        try {
+                                const session = await API.CheckCustomerTableSession(customerdata.data._id);
+                                if (!isMounted) return;
+
+                                if (session?.pendingPayment && session?.order) {
+                                        navigate(`/dine-in/billing/${session.order._id}?type=0`, { replace: true });
+                                        return;
+                                }
+
+                                if (session?.hasActiveTable && session?.table) {
+                                        Method.setCookie("selectedTable", {
+                                                id: session.table._id,
+                                                table_no: session.table.number,
+                                                redirecturl: session.table.url || ""
+                                        });
+                                        setTableState({
+                                                checking: false,
+                                                isValid: true,
+                                                tableFreed: false
+                                        });
+                                } else {
+                                        // Customer has no active table on server (table was freed or not selected yet)
+                                        const hadLocalCookie = Method.checkSelectedTable().status === 200;
+                                        Method.deleteCookie("selectedTable");
+                                        Method.deleteCookie("addtocart");
+
+                                        if (hadLocalCookie) {
+                                                setTableState({
+                                                        checking: false,
+                                                        isValid: false,
+                                                        tableFreed: true
+                                                });
+                                        } else {
+                                                setTableState({
+                                                        checking: false,
+                                                        isValid: false,
+                                                        tableFreed: false
+                                                });
+                                        }
+                                }
+                        } catch (err) {
+                                if (!isMounted) return;
+                                setTableState({
+                                        checking: false,
+                                        isValid: Method.checkSelectedTable().status === 200,
+                                        tableFreed: false
+                                });
+                        }
+                };
+
+                verifySession();
+
+                // Periodic check every 7 seconds to detect if admin frees table in real time
+                const interval = setInterval(verifySession, 7000);
+
+                return () => {
+                        isMounted = false;
+                        clearInterval(interval);
+                };
+        }, [customerdata.status, customerdata.data?._id, navigate]);
+
+        if (customerdata.status !== 200) return <LoginRedirect />;
+
+        if (tableState.checking) {
+                return (
+                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#121218', color: '#fff' }}>
+                                {Method.showLoader()}
+                        </div>
+                );
+        }
+
+        if (tableState.tableFreed) {
+                return (
+                        <div className="modal-overlay user-not-select" style={{ zIndex: 9999999999 }}>
+                                <div className="modal-content-select alert-modal width-40" style={{ textAlign: 'center', margin: 'auto' }}>
+                                        <span className="material-symbols-outlined modal-icon required fs-50">table_restaurant</span>
+                                        <h3 className="modal-title fs-25 required">Table Released</h3>
+                                        <p className="modal-description fs-20" style={{ color: '#ffffffcc', margin: '15px 0' }}>
+                                                Your table has been freed by the cafe management. You have been removed from this table.
+                                        </p>
+                                        <p className="note fs-18" style={{ color: 'var(--theme-color)', marginBottom: '25px' }}>
+                                                Please return to the home page or select a table again to continue dining.
+                                        </p>
+                                        <div style={{ display: 'flex', justifyContent: 'center', gap: '15px' }}>
+                                                <button
+                                                        className="main-btn plr-40"
+                                                        onClick={() => {
+                                                                Method.deleteCookie("selectedTable");
+                                                                Method.deleteCookie("addtocart");
+                                                                window.location.href = '/';
+                                                        }}
+                                                >
+                                                        Go to Home
+                                                </button>
+                                        </div>
+                                </div>
+                        </div>
+                );
+        }
+
+        return tableState.isValid ? <Outlet /> : <Navigate to="/dine-in/select-table" replace />;
 }
 
 const AppRoutes = () => {

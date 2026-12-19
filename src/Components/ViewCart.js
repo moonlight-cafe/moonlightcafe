@@ -72,17 +72,40 @@ export default function ViewCart() {
     setError(null);
 
     const savedCart = Methods.getCookie("addtocart");
-    if (savedCart && savedCart.length > 0) {
-      setCartItems(savedCart);
+    let itemsToDisplay = Array.isArray(savedCart) && savedCart.length > 0 ? savedCart : [];
+
+    const custId = customerdata.data?._id;
+    if (custId) {
+      try {
+        const dbCartRes = await BackendApis.GetActiveCart(custId, 1);
+        if (dbCartRes?.status === 200 && Array.isArray(dbCartRes.data?.items) && dbCartRes.data.items.length > 0) {
+          itemsToDisplay = dbCartRes.data.items;
+          Methods.setCookie("addtocart", itemsToDisplay, 30);
+        } else if (itemsToDisplay.length > 0) {
+          await BackendApis.SyncActiveCart(
+            custId,
+            1,
+            itemsToDisplay,
+            tabledata.data?.id || "",
+            tabledata.data?.table_no || ""
+          );
+        }
+      } catch (e) {
+        console.error("Error fetching active cart from DB:", e);
+      }
+    }
+
+    if (itemsToDisplay && itemsToDisplay.length > 0) {
+      setCartItems(itemsToDisplay);
       setIsCartEmpty(false);
-      calculateTotalPrice(savedCart);
+      calculateTotalPrice(itemsToDisplay);
     } else {
       setCartItems([]);
       setIsCartEmpty(true);
       setError("Your cart is empty.");
     }
     setLoading(false);
-  }, [calculateTotalPrice]);
+  }, [calculateTotalPrice, customerdata.data?._id, tabledata.data?.id, tabledata.data?.table_no]);
 
   useEffect(() => {
     fetchCartItems();
@@ -101,6 +124,13 @@ export default function ViewCart() {
     setCartItems(updatedItems);
     calculateTotalPrice(updatedItems);
     Methods.setCookie("addtocart", updatedItems, 30);
+
+    const custId = customerdata.data?._id;
+    if (custId) {
+      BackendApis.UpdateActiveCartQuantity(custId, 1, foodid, newQuantity).catch((e) =>
+        console.error("Error updating active cart quantity in DB:", e)
+      );
+    }
   };
 
   const handleRemoveItem = async (foodid) => {
@@ -108,6 +138,13 @@ export default function ViewCart() {
     setCartItems(updatedItems);
     calculateTotalPrice(updatedItems);
     Methods.setCookie("addtocart", updatedItems, 30);
+
+    const custId = customerdata.data?._id;
+    if (custId) {
+      BackendApis.RemoveActiveCartItem(custId, 1, foodid).catch((e) =>
+        console.error("Error removing item from active cart in DB:", e)
+      );
+    }
 
     if (updatedItems.length === 0) {
       setIsCartEmpty(true);
@@ -138,6 +175,9 @@ export default function ViewCart() {
 
       if (response.status === 200) {
         Methods.deleteCookie("addtocart");
+        BackendApis.ClearActiveCart(customerdata.data._id, 1).catch((e) =>
+          console.error("Error clearing DB cart:", e)
+        );
         showPopup("Order placed successfully!", "success");
 
         setTimeout(() => {
@@ -202,7 +242,7 @@ export default function ViewCart() {
             </div>
 
             {clientEmail ? (
-              <div className="context-detail-card">
+              <div className="context-detail-card context-detail-card-email">
                 <span className="context-detail-label main-color">Email</span>
                 <div className="context-detail-value">
                   <span className="material-symbols-outlined">alternate_email</span>
@@ -220,16 +260,18 @@ export default function ViewCart() {
             <span className="material-symbols-outlined">shopping_bag</span>
             <h2>Your cart is empty...</h2>
             <p>Ready to discover some spectacular flavors?</p>
-            <button className="main-btn mt-25 mr-25" onClick={() => navigate(`/dine-in/menu/${tabledata.data.id}`)}>
-              Explore Menu
-            </button>
-            <button className="main-btn mt-25" onClick={() => {
-              setTimeout(() => {
-                navigate(`/order/summery/${tabledata.data.id}`);
-              }, 1200);
-            }}>
-              Orders
-            </button>
+            <div className="empty-cart-actions">
+              <button className="main-btn" onClick={() => navigate(`/dine-in/menu/${tabledata.data.id}`)}>
+                Explore Menu
+              </button>
+              <button className="main-btn" onClick={() => {
+                setTimeout(() => {
+                  navigate(`/order/summery/${tabledata.data.id}`);
+                }, 1200);
+              }}>
+                Orders
+              </button>
+            </div>
           </div>
         ) : (
           <div className="cart-grid-layout">

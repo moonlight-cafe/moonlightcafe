@@ -916,3 +916,12 @@
         opacity: 1;
     }
 }
+@media (max-width: 480px) {
+    .profile-dropdown {
+        position: fixed !important;
+        top: 60px !important;
+        right: 10px !important;
+        width: min(270px, calc(100vw - 20px)) !important;
+        max-width: calc(100vw - 20px) !important;
+    }
+}

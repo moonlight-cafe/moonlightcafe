@@ -192,8 +192,9 @@ const OrderDetails = () => {
 
                                                                         <div className="grand-total-block">
                                                                                 <span className="grand-total-label">Total Amount</span>
-                                                                                <div className="total-amount-display fs-25">
-                                                                                        <span className="amount"><span className="currency fs-30">₹</span> {parseFloat(orderData?.totalamount || 0).toFixed(2)}</span>
+                                                                                <div className="total-amount-display">
+                                                                                        <span className="currency">₹</span>
+                                                                                        <span className="amount">{parseFloat(orderData?.totalamount || 0).toFixed(2)}</span>
                                                                                 </div>
                                                                         </div>
 

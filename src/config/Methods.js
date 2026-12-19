@@ -2,7 +2,7 @@ import "./Methods.css";
 import AOS from "aos";
 import "aos/dist/aos.css";
 import ConfigClass from "./Config.js";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 
 const BillViewerModal = ({ billUrl, onClose }) => {
         const [htmlContent, setHtmlContent] = useState('');
@@ -76,6 +76,193 @@ const BillViewerModal = ({ billUrl, onClose }) => {
 
 const Config = new ConfigClass();
 const cafeurl = Config.moonlightcafelogo;
+
+/* ==========================================================
+   MACOS-STYLE SWIPEABLE TOAST NOTIFICATION COMPONENT
+========================================================== */
+function ToastNotification({ popup, onClose }) {
+	const [dragX, setDragX] = useState(0);
+	const [isDragging, setIsDragging] = useState(false);
+	const [isPaused, setIsPaused] = useState(false);
+	const [isDismissing, setIsDismissing] = useState(false);
+
+	const duration = popup.duration || 5000;
+	const remainingTimeRef = useRef(duration);
+	const timerRef = useRef(null);
+	const startTimeRef = useRef(Date.now());
+	const isHoveredRef = useRef(false);
+	const isDraggingRef = useRef(false);
+	const isDismissingRef = useRef(false);
+	const dragStartXRef = useRef(0);
+	const dragStartTimeRef = useRef(0);
+
+	const startTimer = useCallback((ms) => {
+		if (timerRef.current) clearTimeout(timerRef.current);
+		startTimeRef.current = Date.now();
+		timerRef.current = setTimeout(() => {
+			dismissToast();
+		}, ms);
+	}, []);
+
+	const dismissToast = useCallback(() => {
+		if (isDismissingRef.current) return;
+		isDismissingRef.current = true;
+		setIsDismissing(true);
+		if (timerRef.current) clearTimeout(timerRef.current);
+		setTimeout(() => {
+			onClose?.();
+		}, 240);
+	}, [onClose]);
+
+	// Initialize countdown timer
+	useEffect(() => {
+		remainingTimeRef.current = duration;
+		startTimeRef.current = Date.now();
+		isDismissingRef.current = false;
+		setIsDismissing(false);
+		setIsPaused(false);
+		setDragX(0);
+		startTimer(duration);
+
+		return () => {
+			if (timerRef.current) clearTimeout(timerRef.current);
+		};
+	}, [popup.key, duration, startTimer]);
+
+	// Hover handlers (Pause timer on hover, resume on leave)
+	const handleMouseEnter = () => {
+		isHoveredRef.current = true;
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		const elapsed = Date.now() - startTimeRef.current;
+		remainingTimeRef.current = Math.max(100, remainingTimeRef.current - elapsed);
+		setIsPaused(true);
+	};
+
+	const handleMouseLeave = () => {
+		isHoveredRef.current = false;
+		if (!isDraggingRef.current && !isDismissingRef.current) {
+			setIsPaused(false);
+			startTimeRef.current = Date.now();
+			startTimer(remainingTimeRef.current);
+		}
+	};
+
+	// Catch and slide right to remove handler
+	const handlePointerDown = (e) => {
+		if (e.button !== 0 && e.pointerType === "mouse") return;
+		e.preventDefault();
+
+		isDraggingRef.current = true;
+		setIsDragging(true);
+		dragStartXRef.current = e.clientX;
+		dragStartTimeRef.current = Date.now();
+
+		// Pause timer immediately when caught
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		const elapsed = Date.now() - startTimeRef.current;
+		remainingTimeRef.current = Math.max(100, remainingTimeRef.current - elapsed);
+		setIsPaused(true);
+
+		const onPointerMove = (moveEv) => {
+			if (!isDraggingRef.current || isDismissingRef.current) return;
+			const deltaX = moveEv.clientX - dragStartXRef.current;
+			if (deltaX < 0) {
+				// Rubberband resistance when pulling left
+				setDragX(Math.max(-20, deltaX * 0.15));
+			} else {
+				// 1:1 direct tracking when sliding right
+				setDragX(deltaX);
+			}
+		};
+
+		const onPointerUp = (upEv) => {
+			window.removeEventListener("pointermove", onPointerMove);
+			window.removeEventListener("pointerup", onPointerUp);
+			window.removeEventListener("pointercancel", onPointerUp);
+
+			if (!isDraggingRef.current) return;
+			isDraggingRef.current = false;
+			setIsDragging(false);
+
+			const totalDeltaX = upEv.clientX - dragStartXRef.current;
+			const elapsedMs = Math.max(1, Date.now() - dragStartTimeRef.current);
+			const velocity = totalDeltaX / elapsedMs;
+
+			// If swiped right past 50px OR flicked with velocity > 0.3 px/ms
+			if (totalDeltaX > 50 || (totalDeltaX > 20 && velocity > 0.3)) {
+				dismissToast();
+			} else {
+				// Snap back to 0
+				setDragX(0);
+				if (!isHoveredRef.current && !isDismissingRef.current) {
+					setIsPaused(false);
+					startTimeRef.current = Date.now();
+					startTimer(remainingTimeRef.current);
+				}
+			}
+		};
+
+		window.addEventListener("pointermove", onPointerMove, { passive: true });
+		window.addEventListener("pointerup", onPointerUp, { passive: true });
+		window.addEventListener("pointercancel", onPointerUp, { passive: true });
+	};
+
+	const opacity = isDismissing
+		? 0
+		: isDragging
+		? Math.max(0.1, 1 - Math.max(0, dragX) / 320)
+		: 1;
+
+	const transform = isDismissing
+		? "translate3d(140%, 0, 0)"
+		: isDragging
+		? `translate3d(${dragX}px, 0, 0)`
+		: dragX !== 0
+		? "translate3d(0, 0, 0)"
+		: undefined;
+
+	const transition = isDragging
+		? "none"
+		: isDismissing
+		? "transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease"
+		: "transform 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.25), opacity 0.2s ease, box-shadow 0.25s ease";
+
+	return (
+		<div
+			className={`user-not-select popup mac-toast ${popup.type || "info"} ${
+				isPaused ? "popup-paused" : ""
+			} ${isDragging ? "popup-dragging" : ""} ${isDismissing ? "popup-dismissing" : ""}`}
+			style={{
+				transform,
+				opacity,
+				transition,
+				cursor: isDragging ? "grabbing" : "grab"
+			}}
+			onMouseEnter={handleMouseEnter}
+			onMouseLeave={handleMouseLeave}
+			onPointerDown={handlePointerDown}
+			role="alert"
+			aria-live="polite"
+		>
+			<div className="popup-message-wrap">
+				<p className="popup-message">{popup.message}</p>
+			</div>
+			<div
+				className="popup-progress"
+				style={{
+					animationDuration: `${duration}ms`,
+					animationPlayState: isPaused ? "paused" : "running"
+				}}
+			/>
+		</div>
+	);
+}
 
 class Methods {
         initAOS() {
@@ -324,9 +511,9 @@ class Methods {
                 return date.toLocaleString("en-US", options);
         }
 
-        showLoader() {
+        showLoader(customClass = "") {
                 return (
-                        <div className="loader-center">
+                        <div className={`loader-center ${customClass}`.trim()}>
                                 <img
                                         src={cafeurl}
                                         alt="Loading Animation"
@@ -372,17 +559,23 @@ class Methods {
                 };
 
                 return popup.visible ? (
-                        <div className={`user-not-select popup ${popup.type}`} key={popup.key}>
-                                <span className="material-symbols-outlined popup-icon">
-                                        {getIcon()}
-                                </span>
-                                <div style={{ flex: 1 }}>{popup.message}</div>
-                                <span
-                                        className="material-symbols-outlined close-icon"
+                        <div className={`user-not-select popup ${popup.type || "info"}`} key={popup.key}>
+                                <div className="popup-icon-badge">
+                                        <span className="material-symbols-outlined popup-icon">
+                                                {getIcon()}
+                                        </span>
+                                </div>
+                                <div className="popup-message-wrap">
+                                        <p className="popup-message">{popup.message}</p>
+                                </div>
+                                <button
+                                        type="button"
+                                        className="popup-close-btn close-icon"
                                         onClick={onClose}
+                                        aria-label="Close notification"
                                 >
-                                        close
-                                </span>
+                                        <span className="material-symbols-outlined">close</span>
+                                </button>
                                 <div className="popup-progress"></div>
                         </div>
                 ) : null;

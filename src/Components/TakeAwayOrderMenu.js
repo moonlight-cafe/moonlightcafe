@@ -2,7 +2,7 @@ import { API as SharedAPI, Method as SharedMethod } from "../config/Init.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "./Navbar.js";
-import "./UserOrderMenu.css";
+import "./ViewMenu.css";
 import AOS from "aos";
 import "aos/dist/aos.css";
 
@@ -50,12 +50,29 @@ export default function TakeAwayOrderMenu() {
                                 setFoodItems(foodRes.data || []);
 
                                 const cartCookie = Methods.getCookie("takeaway_addtocart");
-                                setAddedItems(cartCookie || []);
+                                let initialItems = Array.isArray(cartCookie) ? cartCookie : [];
 
-                                const favRes = await BackendApis.FetchFavItems(customerdata.data._id);
-                                if (favRes.status === 200) {
-                                        setFavoriteIds(favRes.data.map((f) => f._id));
+                                const custId = customerdata.data?._id;
+                                if (custId) {
+                                        const [favRes, activeCartRes] = await Promise.all([
+                                                BackendApis.FetchFavItems(custId),
+                                                BackendApis.GetActiveCart(custId, 2)
+                                        ]);
+
+                                        if (favRes && favRes.status === 200) {
+                                                setFavoriteIds(favRes.data.map((f) => f._id));
+                                        }
+
+                                        if (activeCartRes?.status === 200 && Array.isArray(activeCartRes.data?.items) && activeCartRes.data.items.length > 0) {
+                                                initialItems = activeCartRes.data.items;
+                                                Methods.setCookie("takeaway_addtocart", initialItems, 30);
+                                        } else if (initialItems.length > 0) {
+                                                BackendApis.SyncActiveCart(custId, 2, initialItems).catch((e) =>
+                                                        console.error("Error initial syncing takeaway cart to DB:", e)
+                                                );
+                                        }
                                 }
+                                setAddedItems(initialItems);
                         } catch (err) {
                                 console.error(err);
                                 setError("Failed to load menu.");
@@ -96,6 +113,13 @@ export default function TakeAwayOrderMenu() {
 
                 setAddedItems(updatedItems);
                 Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+
+                const custId = customerdata.data?._id;
+                if (custId) {
+                        BackendApis.SyncActiveCart(custId, 2, updatedItems).catch((e) =>
+                                console.error("Error syncing takeaway cart to DB:", e)
+                        );
+                }
         };
 
         const handleToggleFavorite = async (item) => {
@@ -322,7 +346,7 @@ export default function TakeAwayOrderMenu() {
                                         <div className="order-view-cart-container user-not-select">
                                                 <button className="main-btn add-to-cartbtn blur-5 plr-30 ptb-15" onClick={handleViewCart}>
                                                         <span className="material-symbols-outlined fs-20">shopping_cart</span>
-                                                        View Cart
+                                                        View Cart{addedItems && addedItems.length > 0 ? ` (${addedItems.reduce((acc, it) => acc + (it.quantity || 1), 0)})` : ""}
                                                 </button>
                                         </div>
                                 </div>
