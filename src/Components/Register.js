@@ -1,5 +1,5 @@
 import { API as SharedAPI, Method as SharedMethod, Config as SharedConfig } from "../config/Init.js";
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import './Login.css'; // Reusing Login.css for consistent split-screen layout
 
 const Method = SharedMethod;
@@ -22,6 +22,13 @@ const RegistrationPage = () => {
   const [loading, setLoading] = useState(false);
   const [popup, setPopup] = useState({ message: '', type: '', visible: false });
   const popupTimer = useRef(null);
+
+  useEffect(() => {
+    document.body.classList.add("auth-page-body");
+    return () => {
+      document.body.classList.remove("auth-page-body");
+    };
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });

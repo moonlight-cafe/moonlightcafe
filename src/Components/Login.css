@@ -1,18 +1,40 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
+/* Lock viewport and eliminate body navbar padding on auth pages */
+body.auth-page-body {
+    padding-top: 0 !important;
+    overflow: hidden !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+}
+
 .auth-outer-wrapper {
     display: flex;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
     width: 100%;
     background: #0a0a0a;
     font-family: 'Outfit', sans-serif;
-    overflow-x: hidden;
-    position: absolute;
-    /* Fix to top to ignore body padding without locking scroll */
+    position: fixed;
     top: 0;
     left: 0;
     right: 0;
+    bottom: 0;
     z-index: 2000;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* Hide scrollbar on login screen */
+.login-outer-wrapper {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.login-outer-wrapper::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 /* Left Branding Panel */
@@ -24,7 +46,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 60px;
+    padding: 30px 40px;
     border-right: 1px solid rgba(255, 255, 255, 0.05);
     position: relative;
     overflow: hidden;
@@ -47,10 +69,10 @@
 }
 
 .auth-welcome-title {
-    font-size: 1.8rem;
+    font-size: 1.6rem;
     font-weight: 500;
     color: var(--text-muted);
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     letter-spacing: 2px;
     text-transform: uppercase;
 }
@@ -59,26 +81,26 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 30px;
-    margin-bottom: 40px;
+    gap: 20px;
+    margin-bottom: 25px;
 }
 
 .auth-logo-sq {
-    width: 160px;
+    width: 130px;
     filter: drop-shadow(0 0 30px rgba(71, 217, 168, 0.3));
     animation: float 6s ease-in-out infinite;
 }
 
 .auth-logo-tx {
-    width: 320px;
+    width: 280px;
     filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.1));
 }
 
 .auth-left-tagline {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     color: var(--text-muted);
-    max-width: 450px;
-    line-height: 1.6;
+    max-width: 420px;
+    line-height: 1.5;
 }
 
 /* Right Form Panel */
@@ -87,38 +109,38 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 40px;
+    padding: 30px 40px;
     background: #0d0d0d;
 }
 
 .auth-form-card {
     width: 100%;
-    max-width: 480px;
+    max-width: 460px;
     background: rgba(255, 255, 255, 0.02);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 30px;
-    padding: 50px;
+    border-radius: 24px;
+    padding: 32px 36px;
     box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
     animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .register-card {
     max-width: 550px;
-    padding: 40px;
+    padding: 36px 40px;
 }
 
 .auth-header {
-    margin-bottom: 35px;
+    margin-bottom: 22px;
     text-align: center;
 }
 
 .auth-header h2 {
-    font-size: 2.2rem;
+    font-size: 2rem;
     font-weight: 800;
     color: #fff;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     background: linear-gradient(135deg, #fff, var(--primary));
     -webkit-background-clip: text;
     background-clip: text;
@@ -127,13 +149,13 @@
 
 .auth-header p {
     color: var(--text-muted);
-    font-size: 1rem;
+    font-size: 0.95rem;
 }
 
 .auth-form {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 15px;
 }
 
 .auth-input-group {
@@ -172,11 +194,11 @@
     width: 100%;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 14px 15px 14px 45px;
+    padding: 12px 15px 12px 45px;
     border-radius: 12px;
     color: #fff;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 0.95rem;
     transition: all 0.3s;
 }
 
@@ -246,9 +268,9 @@
     display: flex;
     align-items: center;
     gap: 15px;
-    margin: 15px 0;
+    margin: 10px 0;
     color: rgba(255, 255, 255, 0.2);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
 }
 
 .auth-divider::before,
@@ -267,7 +289,7 @@
     background: #fff;
     color: #000;
     border: none;
-    padding: 14px;
+    padding: 12px;
     border-radius: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -281,9 +303,9 @@
 
 .auth-switch-link {
     text-align: center;
-    margin-top: 25px;
+    margin-top: 18px;
     color: var(--text-muted);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 .auth-switch-link a {

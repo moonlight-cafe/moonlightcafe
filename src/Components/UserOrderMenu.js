@@ -2,7 +2,7 @@ import { API as SharedAPI, Method as SharedMethod } from "../config/Init.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "./Navbar.js";
-import "./UserOrderMenu.css";
+import "./ViewMenu.css";
 import AOS from "aos";
 import "aos/dist/aos.css";
 
@@ -21,12 +21,38 @@ export default function UserOrderMenu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [popup, setPopup] = useState({ message: "", type: "", visible: false });
-  const [headerVisible, setHeaderVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [animatingItemId, setAnimatingItemId] = useState(null);
+  const [tableFreedModal, setTableFreedModal] = useState(false);
   const popupTimer = useRef(null);
   const navigate = useNavigate();
+
+  const categoryBtnRefs = useRef({});
+  const pillContainerRef = useRef(null);
+  const isClickScrolling = useRef(false);
+  const scrollAnimFrameRef = useRef(null);
+
+  useEffect(() => {
+    const handleUserScrollInterrupt = () => {
+      if (isClickScrolling.current) {
+        if (scrollAnimFrameRef.current) {
+          window.cancelAnimationFrame(scrollAnimFrameRef.current);
+          scrollAnimFrameRef.current = null;
+        }
+        isClickScrolling.current = false;
+      }
+    };
+
+    window.addEventListener("wheel", handleUserScrollInterrupt, { passive: true });
+    window.addEventListener("touchmove", handleUserScrollInterrupt, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", handleUserScrollInterrupt);
+      window.removeEventListener("touchmove", handleUserScrollInterrupt);
+      if (scrollAnimFrameRef.current) {
+        window.cancelAnimationFrame(scrollAnimFrameRef.current);
+      }
+    };
+  }, []);
 
   const showPopup = (message, type = "error") => {
     Methods.showPopup(setPopup, popupTimer, message, type);
@@ -35,23 +61,88 @@ export default function UserOrderMenu() {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 200) {
-        setHeaderVisible(false); // Scroll Down - Hide
-      } else {
-        setHeaderVisible(true); // Scroll Up - Show
-      }
+
       if (currentScrollY > 400) {
         setShowScrollTop(true);
       } else {
         setShowScrollTop(false);
       }
 
-      setLastScrollY(currentScrollY);
+      if (isClickScrolling.current) return;
+
+      if (currentScrollY < 180) {
+        if (selectedCategory !== "All") {
+          setSelectedCategory("All");
+          if (pillContainerRef.current) {
+            pillContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+          }
+        }
+        return;
+      }
+
+      const navCapsule = document.querySelector(".nav-sticky-capsule");
+      const capsuleHeight = navCapsule ? navCapsule.offsetHeight : 140;
+      const isMobile = window.innerWidth <= 600;
+      const stickyTop = isMobile ? 70 : 90;
+      const threshold = stickyTop + capsuleHeight + 35;
+
+      const isBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 50;
+
+      const visibleCategories = categories.filter((cat) =>
+        foodItems.some(
+          (item) =>
+            item.categorycode === cat.code &&
+            item.name.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      );
+
+      if (visibleCategories.length === 0) return;
+
+      if (isBottom) {
+        const lastCat = visibleCategories[visibleCategories.length - 1];
+        if (lastCat && selectedCategory !== lastCat.code) {
+          setSelectedCategory(lastCat.code);
+          const btn = categoryBtnRefs.current[lastCat.code];
+          if (btn && pillContainerRef.current) {
+            const container = pillContainerRef.current;
+            container.scrollTo({
+              left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+              behavior: "smooth",
+            });
+          }
+        }
+        return;
+      }
+
+      let currentActiveCat = null;
+      for (const cat of visibleCategories) {
+        const section = document.getElementById(`cat-section-${cat.code}`);
+        if (section) {
+          const rect = section.getBoundingClientRect();
+          if (rect.top <= threshold) {
+            currentActiveCat = cat.code;
+          }
+        }
+      }
+
+      if (currentActiveCat && currentActiveCat !== selectedCategory) {
+        setSelectedCategory(currentActiveCat);
+        const btn = categoryBtnRefs.current[currentActiveCat];
+        if (btn && pillContainerRef.current) {
+          const container = pillContainerRef.current;
+          container.scrollTo({
+            left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+            behavior: "smooth",
+          });
+        }
+      }
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, [categories, foodItems, searchQuery, selectedCategory]);
 
   useEffect(() => {
     AOS.init({ duration: 800, once: true });
@@ -77,11 +168,11 @@ export default function UserOrderMenu() {
         // Check if our table was freed by admin
         const allTables = tablesRes.data || [];
         const currentTable = allTables.find((t) => t._id === tabledata.data.id);
-        
-        if (currentTable && currentTable.isavailable === 1) {
+
+        if (currentTable && (currentTable.isavailable === 1 || (currentTable.usedby && currentTable.usedby !== customerdata.data._id))) {
           Methods.deleteCookie("selectedTable");
           Methods.deleteCookie("addtocart");
-          navigate("/dine-in/select-table");
+          setTableFreedModal(true);
           return;
         }
 
@@ -89,16 +180,35 @@ export default function UserOrderMenu() {
         setFoodItems(foodRes.data || []);
 
         const cartCookie = Methods.getCookie("addtocart");
-        setAddedItems(cartCookie || []);
+        let initialItems = Array.isArray(cartCookie) ? cartCookie : [];
 
         const customer = Methods.checkLoginStatus();
         if (customer.status === 200) {
-          const favRes = await BackendApis.FetchFavItems(customer.data._id)
-          if (favRes.status === 200) {
+          const custId = customer.data._id;
+          const [favRes, activeCartRes] = await Promise.all([
+            BackendApis.FetchFavItems(custId),
+            BackendApis.GetActiveCart(custId, 1)
+          ]);
+
+          if (favRes && favRes.status === 200) {
             const favIds = (favRes.data || []).map((fav) => fav._id);
             setFavoriteIds(favIds);
           }
+
+          if (activeCartRes?.status === 200 && Array.isArray(activeCartRes.data?.items) && activeCartRes.data.items.length > 0) {
+            initialItems = activeCartRes.data.items;
+            Methods.setCookie("addtocart", initialItems, 30);
+          } else if (initialItems.length > 0) {
+            BackendApis.SyncActiveCart(
+              custId,
+              1,
+              initialItems,
+              tabledata.data?.id || "",
+              tabledata.data?.table_no || ""
+            ).catch((e) => console.error("Error initial syncing cart to DB:", e));
+          }
         }
+        setAddedItems(initialItems);
       } catch (err) {
         console.error("Error fetching data:", err);
         setError("Failed to load menu. Please check your connection.");
@@ -146,6 +256,15 @@ export default function UserOrderMenu() {
 
     setAddedItems(updatedItems);
     Methods.setCookie("addtocart", updatedItems, 30);
+
+    const custId = customerdata._id || customerdata.data?._id;
+    const tblId = tabledata.id || tabledata.data?.id || "";
+    const tblNo = tabledata.table_no || tabledata.data?.table_no || "";
+    if (custId) {
+      BackendApis.SyncActiveCart(custId, 1, updatedItems, tblId, tblNo).catch((e) =>
+        console.error("Error syncing active cart to DB:", e)
+      );
+    }
   };
 
   const handleToggleFavorite = async (item) => {
@@ -159,7 +278,7 @@ export default function UserOrderMenu() {
 
     if (favoriteIds.includes(item._id)) {
       try {
-        const res = await BackendApis.RemoveFavItems(customerId, item._id, item.name)
+        const res = await BackendApis.RemoveFavItems(customerId, item._id, item.name);
 
         if (res.status === 200) {
           setFavoriteIds((prev) => prev.filter((id) => id !== item._id));
@@ -170,7 +289,7 @@ export default function UserOrderMenu() {
       }
     } else {
       try {
-        const res = await BackendApis.AddFavItems(customerId, item._id, item.code, item.name)
+        const res = await BackendApis.AddFavItems(customerId, item._id, item.code, item.name);
 
         if (res.status === 200) {
           setFavoriteIds((prev) => [...prev, item._id]);
@@ -186,8 +305,98 @@ export default function UserOrderMenu() {
     navigate("/home");
   };
 
+  const smoothScrollTo = (targetY, onComplete) => {
+    if (scrollAnimFrameRef.current) {
+      window.cancelAnimationFrame(scrollAnimFrameRef.current);
+    }
+
+    const startY = window.pageYOffset || window.scrollY;
+    const distance = targetY - startY;
+    if (Math.abs(distance) < 5) {
+      window.scrollTo(0, targetY);
+      if (onComplete) onComplete();
+      return;
+    }
+
+    // Dynamic duration: 800ms - 1300ms for a gentle, luxurious glide
+    const duration = Math.min(1300, Math.max(800, Math.abs(distance) * 0.45));
+    let startTime = null;
+
+    const easeInOutCubic = (t) => {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    const step = (currentTime) => {
+      if (!startTime) startTime = currentTime;
+      const timeElapsed = currentTime - startTime;
+      const progress = Math.min(timeElapsed / duration, 1);
+      const ease = easeInOutCubic(progress);
+
+      window.scrollTo(0, startY + distance * ease);
+
+      if (progress < 1) {
+        scrollAnimFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        window.scrollTo(0, targetY);
+        scrollAnimFrameRef.current = null;
+        if (onComplete) onComplete();
+      }
+    };
+
+    scrollAnimFrameRef.current = window.requestAnimationFrame(step);
+  };
+
+  const handleCategoryClick = (categoryCode) => {
+    if (categoryCode === "All") {
+      setSelectedCategory("All");
+      isClickScrolling.current = true;
+      if (pillContainerRef.current) {
+        pillContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+      }
+
+      smoothScrollTo(0, () => {
+        isClickScrolling.current = false;
+      });
+      return;
+    }
+
+    setSelectedCategory(categoryCode);
+    const section = document.getElementById(`cat-section-${categoryCode}`);
+    if (section) {
+      isClickScrolling.current = true;
+
+      const btn = categoryBtnRefs.current[categoryCode];
+      if (btn && pillContainerRef.current) {
+        const container = pillContainerRef.current;
+        container.scrollTo({
+          left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+          behavior: "smooth",
+        });
+      }
+
+      const navCapsule = document.querySelector(".nav-sticky-capsule");
+      const capsuleHeight = navCapsule ? navCapsule.offsetHeight : 140;
+      const isMobile = window.innerWidth <= 600;
+      const stickyTop = isMobile ? 70 : 90;
+      const totalOffset = stickyTop + capsuleHeight + 15;
+
+      let element = section;
+      let elementPosition = 0;
+      while (element) {
+        elementPosition += element.offsetTop;
+        element = element.offsetParent;
+      }
+
+      const offsetPosition = Math.max(0, elementPosition - totalOffset);
+
+      smoothScrollTo(offsetPosition, () => {
+        isClickScrolling.current = false;
+      });
+    }
+  };
+
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    handleCategoryClick("All");
   };
 
   const handleViewCart = () => {
@@ -200,10 +409,7 @@ export default function UserOrderMenu() {
   };
 
   const filteredItems = foodItems.filter((item) => {
-    const matchesCategory =
-      selectedCategory === "All" || item.categorycode === selectedCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return item.name.toLowerCase().includes(searchQuery.toLowerCase());
   });
 
   if (loading) return (
@@ -234,7 +440,7 @@ export default function UserOrderMenu() {
         <h1>Order Menu</h1>
       </header>
 
-      <div className={`nav-sticky-capsule ${headerVisible ? "" : "hidden"}`}>
+      <div className="nav-sticky-capsule">
         <div className="search-field-modern" data-aos="fade-up">
           <span className="material-symbols-outlined">search</span>
           <input
@@ -245,30 +451,35 @@ export default function UserOrderMenu() {
           />
         </div>
 
-        <div className="category-scroll-pill" data-aos="fade-up" data-aos-delay="100">
+        <div className="category-scroll-pill" ref={pillContainerRef} data-aos="fade-up" data-aos-delay="100">
           <button
+            ref={(el) => (categoryBtnRefs.current["All"] = el)}
             className={`cat-item-btn ${selectedCategory === "All" ? "active" : ""}`}
-            onClick={() => setSelectedCategory("All")}
+            onClick={() => handleCategoryClick("All")}
           >All</button>
           {categories.map(cat => (
             <button
               key={cat.code}
+              ref={(el) => (categoryBtnRefs.current[cat.code] = el)}
               className={`cat-item-btn ${selectedCategory === cat.code ? "active" : ""}`}
-              onClick={() => setSelectedCategory(cat.code)}
+              onClick={() => handleCategoryClick(cat.code)}
             >{cat.name}</button>
           ))}
         </div>
       </div>
 
       <main className="menu-main-container">
-        {categories.filter(c => selectedCategory === "All" || c.code === selectedCategory).map((cat, catIdx) => {
+        {categories.map((cat, catIdx) => {
           const items = filteredItems.filter(i => i.categorycode === cat.code);
           if (items.length === 0) return null;
 
           return (
-            <div key={cat._id} className="cat-section" data-aos="fade-up">
-              <h2 className="cat-title-glow">{cat.name}</h2>
-              <div className="food-glow-grid">
+            <div key={cat._id} id={`cat-section-${cat.code}`} className="cat-section">
+              <h2 className="cat-title-glow main-color" data-aos="fade-up">
+                <span className="material-symbols-outlined fs-40">award_meal</span>
+                {cat.name}
+              </h2>
+              <div className="food-glow-grid ">
                 {items.map((item, idx) => (
                   <div className="food-card-v3" key={item._id} data-aos="zoom-in" data-aos-delay={idx * 50}>
                     <div className="card-v3-img">
@@ -321,7 +532,7 @@ export default function UserOrderMenu() {
           <div className="no-results-v3">
             <span className="material-symbols-outlined">restaurant_menu</span>
             <h2>We couldn't find anything matching your search.</h2>
-            <button className="main-btn mt-20" onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }}>Reset Selection</button>
+            <button className="main-btn mt-20" onClick={() => { setSearchQuery(""); handleCategoryClick("All"); }}>Reset Selection</button>
           </div>
         )}
       </main>
@@ -329,7 +540,7 @@ export default function UserOrderMenu() {
       <div className="view-cart-fab" data-aos="fade-up">
         <button className="main-btn" onClick={handleViewCart}>
           <span className="material-symbols-outlined">shopping_cart_checkout</span>
-          <span className="fab-text">View Cart</span>
+          <span className="fab-text">View Cart{addedItems && addedItems.length > 0 ? ` (${addedItems.reduce((acc, it) => acc + (it.quantity || 1), 0)})` : ""}</span>
         </button>
       </div>
 
@@ -340,7 +551,33 @@ export default function UserOrderMenu() {
       >
         <span className="material-symbols-outlined">keyboard_arrow_up</span>
       </button>
+
+      {tableFreedModal && (
+        <div className="modal-overlay user-not-select" style={{ zIndex: 9999999999 }}>
+          <div className="modal-content-select alert-modal width-40" style={{ textAlign: 'center', margin: 'auto' }}>
+            <span className="material-symbols-outlined modal-icon required fs-50">table_restaurant</span>
+            <h3 className="modal-title fs-25 required">Table Released</h3>
+            <p className="modal-description fs-20" style={{ color: '#ffffffcc', margin: '15px 0' }}>
+              Your table has been freed by the cafe management. You have been removed from this table.
+            </p>
+            <p className="note fs-18" style={{ color: 'var(--theme-color)', marginBottom: '25px' }}>
+              Please return to the home page or select a table again to place a new order.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '15px' }}>
+              <button
+                className="main-btn plr-40"
+                onClick={() => {
+                  Methods.deleteCookie("selectedTable");
+                  Methods.deleteCookie("addtocart");
+                  window.location.href = '/';
+                }}
+              >
+                Go to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

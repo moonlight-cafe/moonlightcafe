@@ -17,7 +17,32 @@ export default function Home() {
         return () => clearInterval(intervalId);
     }, []);
 
-    const handleDineInClick = () => navigate("/dine-in/select-table");
+    const handleDineInClick = async () => {
+        const custCookie = Methods.getCookie("customerdata");
+        if (!custCookie) return navigate("/login");
+
+        try {
+            const session = await APIs.CheckCustomerTableSession(custCookie._id);
+            if (session?.pendingPayment && session?.order) {
+                return navigate(`/dine-in/billing/${session.order._id}?type=0`);
+            }
+
+            if (session?.hasActiveTable && session?.table) {
+                Methods.setCookie("selectedTable", {
+                    id: session.table._id,
+                    table_no: session.table.number,
+                    redirecturl: session.table.url || ""
+                });
+                return navigate(`/dine-in/menu/${session.table._id}`);
+            }
+
+            Methods.deleteCookie("selectedTable");
+            navigate("/dine-in/select-table");
+        } catch (err) {
+            console.error("DineIn session check error:", err);
+            navigate("/dine-in/select-table");
+        }
+    };
 
     const handleTakeAway = async () => {
         const tableCookie = Methods.getCookie("customerdata");

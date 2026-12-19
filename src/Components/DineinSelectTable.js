@@ -20,6 +20,7 @@ export default function DineinSelectTable() {
   const [modalAction, setModalAction] = useState(null);
   const [popup, setPopup] = useState({ message: "", type: "", visible: false });
   const [isAnimatingAlertOut, setIsAnimatingAlertOut] = useState(false);
+  const [pendingPaymentOrder, setPendingPaymentOrder] = useState(null);
   const popupTimer = useRef(null);
 
   const showPopup = (message, type = "error") => {
@@ -30,24 +31,32 @@ export default function DineinSelectTable() {
   useEffect(() => {
     const checkAndFetchTables = async () => {
       try {
+        setLoading(true);
+
+        // 1. Check server-authoritative session for customer
+        const session = await BackendAPIs.CheckCustomerTableSession(customerdata.data._id);
+
+        if (session?.pendingPayment && session?.order) {
+          setPendingPaymentOrder(session.order);
+          setLoading(false);
+          return;
+        }
+
+        if (session?.hasActiveTable && session?.table) {
+          Methods.setCookie("selectedTable", {
+            id: session.table._id,
+            table_no: session.table.number,
+            redirecturl: session.table.url || ""
+          });
+          navigate(`/dine-in/menu/${session.table._id}`, { replace: true });
+          return;
+        }
+
+        // 2. Fetch available tables if customer has no active table
+        Methods.deleteCookie("selectedTable");
         const response = await BackendAPIs.FreeTables();
         const allTables = response.data || [];
         setTables(allTables);
-
-        if (tabledata.status === 200) {
-          const selectedTableId = tabledata.data.id;
-          const currentTable = allTables.find((t) => t._id === selectedTableId);
-
-          if (currentTable && currentTable.isavailable === 1) {
-            // Admin freed the table, but user still has cookie
-            Methods.deleteCookie("selectedTable");
-            Methods.deleteCookie("addtocart");
-            window.location.reload(); // Reload to clear states and show selection
-          } else {
-            // Table is still booked, proceed to menu
-            navigate(`/dine-in/menu/${selectedTableId}`);
-          }
-        }
       } catch (err) {
         console.error("Error fetching tables:", err);
         setError("Failed to fetch tables.");
@@ -55,7 +64,7 @@ export default function DineinSelectTable() {
         setLoading(false);
       }
     };
-    
+
     if (customerdata.status !== 200) {
       localStorage.setItem("redirectAfterLogin", window.location.pathname);
       navigate("/login");
@@ -108,26 +117,36 @@ export default function DineinSelectTable() {
   const handleModalConfirm = async () => {
     const { table } = modalAction;
 
-    const selecttbl = await BackendAPIs.SelectTable(table._id, customerdata.data._id, customerdata.data.name, table.number, table.url);
+    const selecttbl = await BackendAPIs.SelectTable(
+      table._id,
+      customerdata.data._id,
+      customerdata.data.name,
+      table.number,
+      table.url,
+      customerdata.data.email,
+      customerdata.data.contact
+    );
 
     if (selecttbl.status === 200) {
       setIsAnimatingAlertOut(true);
       setTimeout(() => {
         setModalVisible(false);
-        setIsAnimatingAlertOut(false)
+        setIsAnimatingAlertOut(false);
       }, 300);
       window.location.href = `/dine-in/menu/${table._id}`;
-    }
-    else {
-      showPopup(selecttbl.message || "Invalid credentials", "error");
-      const response = await BackendAPIs.FreeTables()
-      setTables(response.data);
-    }
-    setIsAnimatingAlertOut(true);
-    setTimeout(() => {
+    } else if (selecttbl.status === 402 && selecttbl.order) {
       setModalVisible(false);
-      setIsAnimatingAlertOut(false)
-    }, 300);
+      setPendingPaymentOrder(selecttbl.order);
+    } else {
+      showPopup(selecttbl.message || "Failed to select table", "error");
+      const response = await BackendAPIs.FreeTables();
+      setTables(response.data || []);
+      setIsAnimatingAlertOut(true);
+      setTimeout(() => {
+        setModalVisible(false);
+        setIsAnimatingAlertOut(false);
+      }, 300);
+    }
   };
 
   const handleModalNo = () => {
@@ -145,7 +164,7 @@ export default function DineinSelectTable() {
 
         <header className="dinein-table-hero">
           <div className="dinein-hero-content">
-            <h2 className="services-title fs-30 main-color m-0">
+            <h2 className="services-title dinein-badge-title fs-30 main-color m-0">
               <span className="material-symbols-outlined fs-50">restaurant</span>
               Dine In
             </h2>
@@ -202,12 +221,12 @@ export default function DineinSelectTable() {
       </div>
       {modalVisible && modalAction?.type === "booked" && (
         <div className={`modal-overlay user-not-select ${isAnimatingAlertOut ? "fade-out" : ""}`}>
-          <div className={`modal-content-select width-40 alert-modal ${isAnimatingAlertOut ? "fade-out" : ""}`}>
+          <div className={`modal-content-select alert-modal dinein-modal-alert ${isAnimatingAlertOut ? "fade-out" : ""}`}>
             <span className="material-symbols-outlined modal-icon required fs-50">no_meals</span>
             <h3 className="modal-title fs-25 required">Are you sure?</h3>
             <p className="modal-description fs-20 required">The Table You are Select is Already Booked.</p>
             <p className="note required fs-20">Please select your own table.</p>
-            <div className="mt-20">
+            <div className="dinein-modal-actions mt-20">
               <button className="main-cancle-btn plr-40" onClick={handleModalNo}>Okay</button>
             </div>
           </div>
@@ -216,16 +235,45 @@ export default function DineinSelectTable() {
 
       {modalVisible && modalAction?.type === "select" && (
         <div className={`modal-overlay user-not-select ${isAnimatingAlertOut ? "fade-out" : ""}`}>
-          <div className={`modal-content-select width-40 alert-modal ${isAnimatingAlertOut ? "fade-out" : ""}`}>
+          <div className={`modal-content-select alert-modal dinein-modal-alert ${isAnimatingAlertOut ? "fade-out" : ""}`}>
             <span className="material-symbols-outlined modal-icon fs-50">restaurant</span>
             <h3 className="modal-title fs-25">Are you sure?</h3>
             <p className="main-color fs-20">
               Please confirm your selection of Table No: {modalAction.table.number}.
             </p>
             <p className="required fs-18">This action cannot be undone.</p>
-            <div className="mt-20">
-              <button className="main-btn mr-20 plr-40" onClick={handleModalConfirm}>Yes</button>
-              <button className="main-cancle-btn ml-20 plr-40" onClick={handleModalNo}>No</button>
+            <div className="dinein-modal-actions mt-20">
+              <button className="main-cancle-btn plr-40" onClick={handleModalNo}>No</button>
+              <button className="main-btn plr-40" onClick={handleModalConfirm}>Yes</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingPaymentOrder && (
+        <div className="modal-overlay user-not-select" style={{ zIndex: 9999999999 }}>
+          <div className="modal-content-select alert-modal dinein-modal-alert">
+            <span className="material-symbols-outlined modal-icon required fs-50">payments</span>
+            <h3 className="modal-title fs-25 required">Payment Pending</h3>
+            <p className="modal-description fs-20 required">
+              You have an unpaid order ({pendingPaymentOrder.orderno}) on Table {pendingPaymentOrder.tableno}.
+            </p>
+            <p className="note fs-18" style={{ color: 'var(--theme-color)', margin: '15px 0' }}>
+              Total Amount: ₹{pendingPaymentOrder.totalamount}. Please complete your payment before selecting a table.
+            </p>
+            <div className="dinein-modal-actions mt-20" style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
+              <button
+                className="main-cancle-btn plr-40"
+                onClick={() => navigate('/')}
+              >
+                Go to Home
+              </button>
+              <button
+                className="main-btn plr-40"
+                onClick={() => navigate(`/dine-in/billing/${pendingPaymentOrder._id}?type=0`)}
+              >
+                Pay Bill Now
+              </button>
             </div>
           </div>
         </div>

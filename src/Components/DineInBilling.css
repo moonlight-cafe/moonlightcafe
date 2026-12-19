@@ -1,49 +1,81 @@
+/* ============================================================
+   DINING BILLING & ORDER DETAILS - ULTRA RESPONSIVE STYLES
+   ============================================================ */
+
+.common-tbl-comtainer,
+.common-tbl-container-page {
+        width: 100%;
+        min-height: calc(100vh - 80px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0;
+        box-sizing: border-box;
+}
+
+.common-tbl-box.split-layout,
 .split-layout {
-        height: calc(100vh - 110px);
+        width: min(1240px, calc(100% - 40px));
+        margin: 24px auto !important;
+        height: auto !important;
+        min-height: auto;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         padding: 0 !important;
-        background: rgba(0, 0, 0, 0.4);
+        background: rgba(14, 20, 18, 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(71, 217, 168, 0.22);
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 25px rgba(71, 217, 168, 0.1);
+        box-sizing: border-box;
 }
 
 /* Modern Billing Header */
 .billing-header-modern {
-        padding: 25px 30px;
-        background: linear-gradient(90deg, rgba(71, 217, 168, 0.06) 0%, rgba(20, 20, 20, 0) 100%);
+        padding: 22px 28px;
+        background: linear-gradient(90deg, rgba(71, 217, 168, 0.08) 0%, rgba(20, 20, 20, 0) 100%);
         border-bottom: 1px solid rgba(71, 217, 168, 0.15);
         display: flex;
         justify-content: space-between;
         align-items: center;
         position: relative;
-        overflow: hidden;
+        overflow: visible !important;
+        z-index: 10;
+        box-sizing: border-box;
+        gap: 16px;
 }
 
 .bhm-left {
         display: flex;
         align-items: center;
-        gap: 18px;
+        gap: 16px;
+        min-width: 0;
+        flex: 1;
 }
 
 .bhm-icon-box {
-        width: 54px;
-        height: 54px;
+        width: 48px;
+        height: 48px;
         background: rgba(71, 217, 168, 0.1);
-        border: 1px solid rgba(71, 217, 168, 0.2);
-        border-radius: 16px;
+        border: 1px solid rgba(71, 217, 168, 0.25);
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
         color: #47d9a8;
         box-shadow: 0 8px 24px rgba(71, 217, 168, 0.15);
         position: relative;
+        flex-shrink: 0;
 }
 
 .bhm-icon-box::before {
         content: '';
         position: absolute;
         inset: -1px;
-        border-radius: 16px;
+        border-radius: 14px;
         padding: 1px;
         background: linear-gradient(135deg, rgba(71, 217, 168, 0.5), transparent);
         -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -52,37 +84,53 @@
 }
 
 .bhm-icon-box .material-symbols-outlined {
-        font-size: 28px !important;
+        font-size: 24px !important;
 }
 
 .bhm-titles {
         display: flex;
         flex-direction: column;
         justify-content: center;
+        min-width: 0;
 }
 
 .bhm-subtitle {
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         text-transform: uppercase;
-        letter-spacing: 1.5px;
+        letter-spacing: 1.4px;
         color: var(--primary, #47d9a8);
         font-weight: 700;
-        margin-bottom: 4px;
-        opacity: 0.8;
+        margin-bottom: 3px;
+        opacity: 0.85;
 }
 
 .bhm-title {
-        font-size: 1.5rem;
+        font-size: clamp(1.2rem, 2.5vw, 1.45rem);
         font-weight: 800;
         color: #fff;
         margin: 0;
-        letter-spacing: -0.5px;
-        line-height: 1;
+        letter-spacing: -0.4px;
+        line-height: 1.15;
 }
 
 .bhm-right {
         display: flex;
         align-items: center;
+        position: relative;
+        flex-shrink: 0;
+}
+
+.bhm-right img {
+        width: 140px;
+        height: auto;
+        object-fit: contain;
+        position: absolute;
+        right: 0;
+        top: -45px;
+        opacity: 0.95;
+        pointer-events: none;
+        filter: drop-shadow(0 10px 25px rgba(71, 217, 168, 0.35));
+        z-index: 15;
 }
 
 .bhm-customer-pill {
@@ -99,7 +147,6 @@
 .bhm-customer-pill:hover {
         background: rgba(255, 255, 255, 0.06);
         border-color: rgba(255, 255, 255, 0.15);
-        transform: translateY(-2px);
 }
 
 .bhm-customer-pill .material-symbols-outlined {
@@ -135,50 +182,55 @@
         letter-spacing: 0.2px;
 }
 
+/* Split Content Body */
 .billing-split-content {
         display: flex;
         flex: 1;
-        overflow: hidden;
+        width: 100%;
+        box-sizing: border-box;
 }
 
 .billing-side-left {
-        flex: 1.8;
+        flex: 1.45;
         display: flex;
         flex-direction: column;
-        border-right: 1px solid rgba(255, 255, 255, 0.05);
-        padding: 25px;
-        overflow-y: auto;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 24px;
+        min-width: 0;
+        box-sizing: border-box;
 }
 
 .billing-side-right {
         flex: 1;
-        background: rgba(71, 217, 168, 0.02);
-        padding: 22px;
+        background: rgba(71, 217, 168, 0.015);
+        padding: 24px;
         display: flex;
         flex-direction: column;
-        overflow-y: auto;
-        border-left: 1px solid rgba(255, 255, 255, 0.05);
+        min-width: 0;
+        box-sizing: border-box;
 }
 
 /* Left Side - Info Ribbon */
 .info-ribbon {
-        display: flex;
-        gap: 12px;
-        margin-bottom: 24px;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 22px;
+        width: 100%;
+        box-sizing: border-box;
 }
 
 .ribbon-item {
         display: flex;
         align-items: center;
-        gap: 12px;
-        flex: 1;
-        min-width: 130px;
-        padding: 14px 16px;
+        gap: 10px;
+        min-width: 0;
+        padding: 10px 12px;
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 16px;
-        transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+        border-radius: 14px;
+        box-sizing: border-box;
+        transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
 }
 
 .ribbon-item:hover {
@@ -188,38 +240,40 @@
 }
 
 .ribbon-icon {
-        font-size: 20px !important;
+        font-size: 18px !important;
         color: var(--primary, #47d9a8);
-        opacity: 0.8;
+        opacity: 0.85;
         background: rgba(71, 217, 168, 0.1);
         border: 1px solid rgba(71, 217, 168, 0.18);
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 12px;
+        border-radius: 10px;
         flex-shrink: 0;
 }
 
 .ribbon-text {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 2px;
         min-width: 0;
+        overflow: hidden;
 }
 
 .ribbon-item label {
-        font-size: 0.68rem;
-        color: rgba(255, 255, 255, 0.42);
+        font-size: 0.64rem;
+        color: rgba(255, 255, 255, 0.45);
         text-transform: uppercase;
-        letter-spacing: 1.2px;
+        letter-spacing: 0.8px;
         font-weight: 700;
         cursor: default;
+        white-space: nowrap;
 }
 
 .ribbon-item span {
-        font-size: 0.95rem;
+        font-size: 0.88rem;
         color: #fff;
         font-weight: 700;
         letter-spacing: -0.2px;
@@ -228,27 +282,123 @@
         text-overflow: ellipsis;
 }
 
-/* Modern Table Adjustments */
+/* Modern Table Section */
+.common-table-container {
+        width: 100%;
+        margin-bottom: 8px;
+        box-sizing: border-box;
+}
+
+.common-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.25);
+        box-sizing: border-box;
+}
+
+.modern-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: transparent;
+        table-layout: auto;
+        box-sizing: border-box;
+}
+
+.modern-table th {
+        background: rgba(71, 217, 168, 0.08);
+        color: #47d9a8;
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        padding: 13px 14px;
+        border-bottom: 1px solid rgba(71, 217, 168, 0.2);
+        white-space: nowrap;
+        box-sizing: border-box;
+}
+
+.modern-table th:first-child {
+        text-align: left;
+}
+
+.modern-table th:nth-child(2) {
+        text-align: center;
+}
+
+.modern-table th:nth-child(3),
+.modern-table th:last-child {
+        text-align: right;
+}
+
+.modern-table td {
+        padding: 13px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 0.9rem;
+        vertical-align: middle;
+        box-sizing: border-box;
+}
+
+.modern-table tr:last-child td {
+        border-bottom: none;
+}
+
+.modern-table td:first-child {
+        text-align: left;
+}
+
+.modern-table td:nth-child(2) {
+        text-align: center;
+}
+
+.modern-table td:nth-child(3),
+.modern-table td:last-child {
+        text-align: right;
+}
+
+.modern-table td:last-child {
+        font-weight: 700;
+        color: #47d9a8;
+}
+
+.modern-table tbody tr {
+        transition: background-color 0.2s ease;
+}
+
+.modern-table tbody tr:hover {
+        background: rgba(71, 217, 168, 0.04);
+}
+
 .item-cell {
         display: flex;
         align-items: center;
-        gap: 15px;
+        gap: 10px;
+        min-width: 0;
 }
 
 .item-index {
-        background: rgba(71, 217, 168, 0.1);
+        background: rgba(71, 217, 168, 0.12);
         color: #47d9a8;
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 5px;
-        font-size: 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        flex-shrink: 0;
 }
 
 .item-name {
-        font-weight: 500;
+        font-weight: 600;
+        color: #fff;
+        line-height: 1.35;
+        word-break: break-word;
 }
 
 /* ============================================================
@@ -257,31 +407,33 @@
 .payment-vertical-card {
         display: flex;
         flex-direction: column;
-        height: 100%;
-        justify-content: space-between;
-        gap: 16px;
+        gap: 18px;
+        position: sticky;
+        top: 20px;
+        box-sizing: border-box;
+        width: 100%;
 }
 
-/* ─ Panel header ─ */
+/* Panel Header */
 .pvcard-header {
         display: flex;
         align-items: center;
-        gap: 13px;
+        gap: 12px;
         padding-bottom: 14px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .pvcard-hdr-icon {
-        width: 42px;
-        height: 42px;
+        width: 38px;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 14px;
+        border-radius: 12px;
         background: rgba(71, 217, 168, 0.1);
         border: 1px solid rgba(71, 217, 168, 0.2);
         color: var(--primary, #47d9a8);
-        font-size: 22px !important;
+        font-size: 20px !important;
         flex-shrink: 0;
 }
 
@@ -289,36 +441,38 @@
         font-size: 0.68rem;
         text-transform: uppercase;
         letter-spacing: 1.2px;
-        color: rgba(255, 255, 255, 0.38);
+        color: rgba(255, 255, 255, 0.4);
         font-weight: 700;
         margin: 0;
 }
 
 .pvcard-title {
         font-size: 1.1rem;
-        font-weight: 900;
+        font-weight: 800;
         color: #fff;
         margin: 2px 0 0;
         letter-spacing: -0.3px;
 }
 
-/* ─ Breakdown rows ─ */
+/* Breakdown Rows */
 .price-list {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        flex: 1;
+        gap: 9px;
+        width: 100%;
+        box-sizing: border-box;
 }
 
 .price-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 10px 13px;
+        padding: 10px 14px;
         background: rgba(255, 255, 255, 0.025);
         border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 12px;
         transition: background 0.2s;
+        box-sizing: border-box;
 }
 
 .price-row:hover {
@@ -329,19 +483,19 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 0.86rem;
         font-weight: 500;
 }
 
 .price-row-label .material-symbols-outlined {
         font-size: 17px !important;
         color: var(--primary, #47d9a8);
-        opacity: 0.7;
+        opacity: 0.85;
 }
 
 .price-row-val {
-        font-size: 0.9rem;
+        font-size: 0.92rem;
         font-weight: 700;
         color: #fff;
 }
@@ -350,23 +504,26 @@
         color: var(--primary, #47d9a8);
 }
 
-/* ─ Grand total block ─ */
+/* Grand Total Block */
 .grand-total-block {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 6px;
         padding: 18px 16px;
-        background: linear-gradient(135deg, rgba(71, 217, 168, 0.1), rgba(71, 217, 168, 0.03));
-        border: 1px solid rgba(71, 217, 168, 0.2);
+        background: linear-gradient(135deg, rgba(71, 217, 168, 0.12), rgba(71, 217, 168, 0.03));
+        border: 1px solid rgba(71, 217, 168, 0.22);
         border-radius: 18px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        box-sizing: border-box;
+        width: 100%;
 }
 
 .grand-total-label {
         font-size: 0.7rem;
         text-transform: uppercase;
         letter-spacing: 1.3px;
-        color: rgba(255, 255, 255, 0.45);
+        color: rgba(255, 255, 255, 0.5);
         font-weight: 700;
 }
 
@@ -383,105 +540,105 @@
 }
 
 .total-amount-display .amount {
-        font-size: 2.4rem;
+        font-size: clamp(1.8rem, 3.5vw, 2.4rem);
         font-weight: 900;
         color: #47d9a8;
         letter-spacing: -1px;
         text-shadow: 0 0 28px rgba(71, 217, 168, 0.35);
 }
 
-/* ─ Interaction zone ─ */
+/* Interaction Zone & Payment Buttons */
 .payment-interaction-zone {
         display: flex;
         flex-direction: column;
         gap: 12px;
+        width: 100%;
+        box-sizing: border-box;
 }
 
-.btn-with-animated-icon {
+.billing-action-buttons {
         display: flex;
+        gap: 12px;
+        width: 100%;
+        justify-content: center;
+        box-sizing: border-box;
+}
+
+.billing-action-buttons .main-btn {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 15px;
-        padding: 15px 30px !important;
-        position: relative;
-        overflow: hidden;
+        gap: 8px;
+        padding: 0 16px !important;
+        font-weight: 700;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        border-radius: 12px;
+        box-sizing: border-box;
 }
 
-.btn-icon-container {
-        position: relative;
-        width: 24px;
-        height: 24px;
+.billing-action-buttons .main-btn .material-symbols-outlined {
+        font-size: 20px !important;
+}
+
+/* Status Plate Container */
+.status-plate-container {
         display: flex;
-        align-items: center;
-        justify-content: center;
-}
-
-.icon-main {
-        position: relative;
-        z-index: 2;
-        transition: transform 0.3s ease;
-}
-
-.icon-glow {
-        position: absolute;
-        top: 0;
-        left: 0;
-        color: #47d9a8;
-        filter: blur(8px);
-        opacity: 0;
-        z-index: 1;
-        transition: opacity 0.3s ease;
-        animation: iconPulseGlow 2s infinite;
-}
-
-.btn-with-animated-icon:hover .icon-main {
-        transform: translateX(3px) scale(1.1);
-}
-
-.btn-with-animated-icon:hover .icon-glow {
-        opacity: 0.8;
-}
-
-@keyframes iconPulseGlow {
-
-        0%,
-        100% {
-                transform: scale(1);
-                opacity: 0.3;
-        }
-
-        50% {
-                transform: scale(1.4);
-                opacity: 0.6;
-        }
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+        box-sizing: border-box;
 }
 
 /* Premium Status Plate */
 .modern-status-plate {
-        background: rgba(255, 165, 0, 0.05);
-        padding: 15px 20px;
+        background: rgba(255, 165, 0, 0.06);
+        padding: 14px 18px;
         border-radius: 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border: 1px solid rgba(255, 165, 0, 0.15);
+        gap: 12px;
+        border: 1px solid rgba(255, 165, 0, 0.2);
         width: 100%;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         box-sizing: border-box;
 }
 
+.modern-status-plate.success {
+        background: rgba(46, 125, 50, 0.12) !important;
+        border: 1px solid rgba(46, 125, 50, 0.28) !important;
+        color: #4caf50 !important;
+}
+
+.modern-status-plate.success .status-plate-left span {
+        color: #4caf50 !important;
+}
+
+.modern-status-plate.success .status-plate-left p {
+        color: #4caf50 !important;
+}
+
 .status-plate-left {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
 }
 
 .status-plate-left p {
         margin: 0;
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: rgba(255, 255, 255, 0.85);
-        letter-spacing: 0.3px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.9);
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
 }
 
 .pulse-ring {
@@ -491,6 +648,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
 }
 
 .pulse-indicator {
@@ -527,9 +685,10 @@
 
 .status-plate-icon {
         color: #ffa500;
-        font-size: 22px !important;
+        font-size: 20px !important;
         animation: spinHourglass 2s linear infinite;
-        opacity: 0.8;
+        opacity: 0.85;
+        flex-shrink: 0;
 }
 
 @keyframes spinHourglass {
@@ -548,17 +707,18 @@
 
 .floating-qr-card {
         background: #fff;
-        padding: 20px;
+        padding: 18px;
         border-radius: 16px;
         text-align: center;
         box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        box-sizing: border-box;
 }
 
 .floating-qr-card p {
         color: #1e1e1e;
-        margin-bottom: 15px;
+        margin-bottom: 12px;
         font-weight: 600;
-        font-size: 14px;
+        font-size: 13px;
 }
 
 .qr-inner-frame {
@@ -568,74 +728,419 @@
         display: inline-block;
 }
 
-@media (max-width: 1100px) {
+/* Empty & Loading States */
+.empty-cart-v2 {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 40px 20px;
+        min-height: 50vh;
+        box-sizing: border-box;
+}
+
+.empty-cart-v2 span.material-symbols-outlined {
+        font-size: clamp(48px, 10vw, 70px);
+        color: var(--primary, #47d9a8);
+        opacity: 0.6;
+        margin-bottom: 15px;
+}
+
+.empty-cart-v2 h2 {
+        font-size: clamp(1.2rem, 3vw, 1.7rem);
+        margin: 0 0 8px 0;
+        color: #fff;
+        font-weight: 800;
+}
+
+.empty-cart-v2 p {
+        font-size: clamp(0.85rem, 2vw, 0.95rem);
+        color: rgba(255, 255, 255, 0.6);
+        max-width: 380px;
+        margin: 0 0 20px 0;
+}
+
+/* Scrollbar styles */
+.billing-side-left::-webkit-scrollbar,
+.billing-side-right::-webkit-scrollbar,
+.common-table-wrapper::-webkit-scrollbar,
+.billing-split-content::-webkit-scrollbar {
+        height: 5px;
+        width: 5px;
+}
+
+.billing-side-left::-webkit-scrollbar-thumb,
+.billing-side-right::-webkit-scrollbar-thumb,
+.common-table-wrapper::-webkit-scrollbar-thumb,
+.billing-split-content::-webkit-scrollbar-thumb {
+        background: rgba(71, 217, 168, 0.2);
+        border-radius: 10px;
+}
+
+.billing-side-left::-webkit-scrollbar-track,
+.billing-side-right::-webkit-scrollbar-track,
+.common-table-wrapper::-webkit-scrollbar-track,
+.billing-split-content::-webkit-scrollbar-track {
+        background: transparent;
+}
+
+/* ============================================================
+   RESPONSIVE MEDIA QUERIES (FLUID BREAKPOINTS)
+   ============================================================ */
+
+/* Medium Laptops & Tablets Landscape (<= 992px) */
+@media (max-width: 992px) {
+        .common-tbl-box.split-layout,
+        .split-layout {
+                width: calc(100% - 32px);
+                margin: 18px auto !important;
+                border-radius: 20px;
+        }
+
         .billing-split-content {
                 flex-direction: column;
-                overflow-y: auto;
+        }
+
+        .billing-side-left {
+                flex: none;
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                padding: 22px 20px;
+        }
+
+        .billing-side-right {
+                flex: none;
+                width: 100%;
+                padding: 22px 20px;
+                background: rgba(71, 217, 168, 0.02);
+        }
+
+        .payment-vertical-card {
+                position: static;
+        }
+
+        .info-ribbon {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+        }
+
+        .bhm-right img {
+                width: 110px;
+                top: -35px;
+                opacity: 0.9;
+        }
+}
+
+/* Tablets Portrait & Large Handhelds (<= 768px) */
+@media (max-width: 768px) {
+        .common-tbl-box.split-layout,
+        .split-layout {
+                width: calc(100% - 24px);
+                margin: 14px auto !important;
+                border-radius: 18px;
+        }
+
+        .billing-header-modern {
+                padding: 16px 20px;
+        }
+
+        .bhm-left {
+                gap: 12px;
+        }
+
+        .bhm-icon-box {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+        }
+
+        .bhm-icon-box .material-symbols-outlined {
+                font-size: 22px !important;
+        }
+
+        .bhm-subtitle {
+                font-size: 0.68rem;
+                letter-spacing: 1.1px;
+        }
+
+        .bhm-title {
+                font-size: 1.25rem;
+        }
+
+        .bhm-right img {
+                display: none; /* Hide floating decorative illustration on <= 768px to prevent overlapping */
+        }
+
+        .billing-side-left {
+                padding: 18px 16px;
+        }
+
+        .billing-side-right {
+                padding: 18px 16px;
+        }
+
+        .modern-table th,
+        .modern-table td {
+                padding: 11px 10px;
+                font-size: 0.86rem;
+        }
+
+        .modern-table th {
+                font-size: 0.74rem;
+        }
+
+        .modern-table {
+                table-layout: fixed;
+                width: 100%;
+                min-width: 0 !important;
+        }
+
+        .modern-table th:nth-child(1),
+        .modern-table td:nth-child(1) {
+                width: 44%;
+        }
+
+        .modern-table th:nth-child(2),
+        .modern-table td:nth-child(2) {
+                width: 14%;
+                text-align: center;
+        }
+
+        .modern-table th:nth-child(3),
+        .modern-table td:nth-child(3) {
+                width: 20%;
+                text-align: right;
+        }
+
+        .modern-table th:nth-child(4),
+        .modern-table td:nth-child(4) {
+                width: 22%;
+                text-align: right;
+        }
+}
+
+/* Screen Breakpoint for Button Stacking (<= 560px) */
+@media (max-width: 560px) {
+        .billing-action-buttons {
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+        }
+
+        .billing-action-buttons .main-btn {
+                width: 100% !important;
+                height: 48px;
+        }
+}
+
+/* Mobile Phones (<= 480px) */
+@media (max-width: 480px) {
+        .common-tbl-box.split-layout,
+        .split-layout {
+                width: calc(100% - 16px);
+                margin: 10px auto !important;
+                border-radius: 16px;
+        }
+
+        .billing-header-modern {
+                padding: 14px 14px;
+        }
+
+        .bhm-icon-box {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+        }
+
+        .bhm-icon-box .material-symbols-outlined {
+                font-size: 20px !important;
+        }
+
+        .bhm-title {
+                font-size: 1.15rem;
+        }
+
+        .bhm-subtitle {
+                font-size: 0.62rem;
+                letter-spacing: 0.9px;
+        }
+
+        .billing-side-left {
+                padding: 14px 12px;
+        }
+
+        .billing-side-right {
+                padding: 14px 12px;
+        }
+
+        .info-ribbon {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                margin-bottom: 16px;
+        }
+
+        .ribbon-item {
+                padding: 8px 8px;
+                gap: 7px;
+                border-radius: 12px;
+        }
+
+        .ribbon-icon {
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                font-size: 15px !important;
+        }
+
+        .ribbon-item label {
+                font-size: 0.58rem;
+                letter-spacing: 0.6px;
+        }
+
+        .ribbon-item span {
+                font-size: 0.8rem;
+        }
+
+        .modern-table {
+                table-layout: fixed;
+                width: 100%;
+                min-width: 0 !important;
+        }
+
+        .modern-table th,
+        .modern-table td {
+                padding: 9px 6px;
+                font-size: 0.78rem;
+        }
+
+        .modern-table th {
+                font-size: 0.7rem;
+                letter-spacing: 0.4px;
+        }
+
+        .item-cell {
+                gap: 6px;
+        }
+
+        .item-index {
+                width: 18px;
+                height: 18px;
+                font-size: 10px;
+                border-radius: 5px;
+        }
+
+        .item-name {
+                font-size: 0.82rem;
+                line-height: 1.25;
+        }
+
+        .price-list {
+                gap: 7px;
+        }
+
+        .price-row {
+                padding: 9px 10px;
+                border-radius: 10px;
+        }
+
+        .price-row-label {
+                font-size: 0.8rem;
+                gap: 6px;
+        }
+
+        .price-row-label .material-symbols-outlined {
+                font-size: 15px !important;
+        }
+
+        .price-row-val {
+                font-size: 0.86rem;
+        }
+
+        .grand-total-block {
+                padding: 14px 12px;
+                border-radius: 14px;
+                gap: 4px;
+        }
+
+        .grand-total-label {
+                font-size: 0.65rem;
+                letter-spacing: 1px;
+        }
+
+        .total-amount-display .currency {
+                font-size: 1.15rem;
+        }
+
+        .total-amount-display .amount {
+                font-size: 1.85rem;
+        }
+
+        .billing-action-buttons .main-btn {
+                height: 46px;
+                font-size: 0.9rem;
+        }
+}
+
+/* Extra Small Screens (<= 360px) */
+@media (max-width: 360px) {
+        .common-tbl-box.split-layout,
+        .split-layout {
+                width: calc(100% - 10px);
+                margin: 6px auto !important;
+                border-radius: 14px;
+        }
+
+        .billing-header-modern {
+                padding: 12px 10px;
+        }
+
+        .bhm-title {
+                font-size: 1.05rem;
         }
 
         .billing-side-left,
         .billing-side-right {
-                flex: none;
-                border: none;
-                overflow: visible;
+                padding: 10px 8px;
         }
 
-        .split-layout {
-                height: auto;
-                min-height: 85vh;
-        }
-}
-
-@media (max-width: 600px) {
         .info-ribbon {
-                gap: 10px;
+                grid-template-columns: 1fr 1fr;
+                gap: 5px;
         }
 
         .ribbon-item {
-                flex: 1 1 100%;
+                padding: 6px 6px;
+                gap: 5px;
         }
-}
 
-.billing-side-left::-webkit-scrollbar,
-.billing-side-right::-webkit-scrollbar,
-.common-table-container::-webkit-scrollbar,
-.billing-split-content::-webkit-scrollbar {
-        display: none;
-}
+        .ribbon-icon {
+                width: 24px;
+                height: 24px;
+                font-size: 13px !important;
+        }
 
-.billing-side-left,
-.billing-side-right,
-.common-table-container,
-.billing-split-content {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-}
+        .ribbon-item label {
+                font-size: 0.54rem;
+        }
 
-.billing-header-modern {
-        position: relative;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        overflow: visible !important;
-        /* Ensure the absolutely positioned image isn't clipped */
-        z-index: 10;
-        /* Keep the header in front of the split content below */
-}
+        .ribbon-item span {
+                font-size: 0.74rem;
+        }
 
-.bhm-right {
-        position: relative;
-}
+        .modern-table th,
+        .modern-table td {
+                padding: 7px 4px;
+                font-size: 0.74rem;
+        }
 
-.bhm-right img {
-        width: 220px;
-        height: auto;
-        object-fit: contain;
-        position: absolute;
-        right: -10px;
-        top: -75px;
-        opacity: 0.95;
-        pointer-events: none;
-        filter: drop-shadow(0 10px 25px rgba(71, 217, 168, 0.35));
-        z-index: 15;
+        .total-amount-display .amount {
+                font-size: 1.65rem;
+        }
+
+        .billing-action-buttons .main-btn {
+                height: 44px;
+                font-size: 0.85rem;
+        }
 }

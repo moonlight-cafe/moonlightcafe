@@ -44,7 +44,22 @@ axios.interceptors.request.use(
 );
 
 axios.interceptors.response.use(
-        (response) => response,
+        (response) => {
+                const refreshedToken = response.headers?.token || response.headers?.key;
+                if (refreshedToken) {
+                        let authData = Method.getCookie("authdata");
+                        if (typeof authData === "string") {
+                                try { authData = JSON.parse(authData); } catch { authData = {}; }
+                        }
+                        if (authData && typeof authData === "object") {
+                                authData.token = refreshedToken;
+                                if (response.headers?.uid) authData.uid = response.headers.uid;
+                                if (response.headers?.unqkey) authData.uniqueid = response.headers.unqkey;
+                                Method.setCookie("authdata", authData);
+                        }
+                }
+                return response;
+        },
         (error) => {
                 if (error.response?.status === 401) {
                         clearClientSession();
@@ -60,13 +75,16 @@ export default class APIs {
                 try {
                         const response = await axios.post(`${Config.backendurl}${url}`, body, { headers });
 
-                        if (response.data.status === 200 && response.headers.token) {
-                                const authCookie = {
-                                        token: response.headers.token,
-                                        uid: response.headers.uid,
-                                        uniqueid: response.headers.unqkey,
-                                };
-
+                        const newToken = response.headers?.token || response.headers?.key;
+                        if (response.data.status === 200 && newToken) {
+                                let authCookie = Method.getCookie("authdata");
+                                if (typeof authCookie === "string") {
+                                        try { authCookie = JSON.parse(authCookie); } catch { authCookie = {}; }
+                                }
+                                if (!authCookie || typeof authCookie !== "object") authCookie = {};
+                                authCookie.token = newToken;
+                                if (response.headers?.uid) authCookie.uid = response.headers.uid;
+                                if (response.headers?.unqkey) authCookie.uniqueid = response.headers.unqkey;
                                 Method.setCookie("authdata", authCookie);
                         }
 
@@ -248,14 +266,42 @@ export default class APIs {
                 return this.safePost("free/tables");
         }
 
-        async SelectTable(_id, customerid, customername, tableno, redirecturl) {
-                const response = await this.safePost("table/select", { _id, customerid, customername, tableno, redirecturl });
+        CheckCustomerTableSession(customerid) {
+                return this.safePost("table/check-session", { customerid });
+        }
+
+        VerifyTableSession(tableid, customerid) {
+                return this.safePost("table/verify-session", { tableid, customerid });
+        }
+
+        async SelectTable(_id, customerid, customername, tableno, redirecturl, customeremail = "", customercontact = "") {
+                const response = await this.safePost("table/select", { _id, customerid, customername, tableno, redirecturl, customeremail, customercontact });
 
                 if (response?.status === 200) {
                         Method.setCookie("selectedTable", { id: _id, table_no: tableno, redirecturl });
                 }
 
                 return response;
+        }
+
+        GetActiveCart(customerid, servicetype = 1) {
+                return this.safePost("activecart/get", { customerid, servicetype });
+        }
+
+        SyncActiveCart(customerid, servicetype = 1, items = [], tableid = "", tableno = "") {
+                return this.safePost("activecart/sync", { customerid, servicetype, items, tableid, tableno });
+        }
+
+        UpdateActiveCartQuantity(customerid, servicetype = 1, foodid, quantity) {
+                return this.safePost("activecart/update-quantity", { customerid, servicetype, foodid, quantity });
+        }
+
+        RemoveActiveCartItem(customerid, servicetype = 1, foodid) {
+                return this.safePost("activecart/remove", { customerid, servicetype, foodid });
+        }
+
+        ClearActiveCart(customerid, servicetype = null) {
+                return this.safePost("activecart/clear", { customerid, servicetype });
         }
 
         ViewCart(customerid, servicetype) {

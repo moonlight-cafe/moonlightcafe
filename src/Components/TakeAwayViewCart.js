@@ -49,16 +49,32 @@ export default function TakeAwayViewCart() {
                 setTotalPrice(subtotal);
         }, []);
 
-        const fetchCartItems = useCallback(() => {
+        const fetchCartItems = useCallback(async () => {
                 setLoading(true);
                 setError(null);
 
                 const savedCart = Methods.getCookie("takeaway_addtocart");
+                let itemsToDisplay = Array.isArray(savedCart) && savedCart.length > 0 ? savedCart : [];
 
-                if (savedCart && savedCart.length > 0) {
-                        setCartItems(savedCart);
+                const custId = customerdata.data?._id;
+                if (custId) {
+                        try {
+                                const dbCartRes = await BackendApis.GetActiveCart(custId, 2);
+                                if (dbCartRes?.status === 200 && Array.isArray(dbCartRes.data?.items) && dbCartRes.data.items.length > 0) {
+                                        itemsToDisplay = dbCartRes.data.items;
+                                        Methods.setCookie("takeaway_addtocart", itemsToDisplay, 30);
+                                } else if (itemsToDisplay.length > 0) {
+                                        await BackendApis.SyncActiveCart(custId, 2, itemsToDisplay);
+                                }
+                        } catch (e) {
+                                console.error("Error fetching takeaway cart from DB:", e);
+                        }
+                }
+
+                if (itemsToDisplay && itemsToDisplay.length > 0) {
+                        setCartItems(itemsToDisplay);
                         setIsCartEmpty(false);
-                        calculateTotalPrice(savedCart);
+                        calculateTotalPrice(itemsToDisplay);
                 } else {
                         setCartItems([]);
                         setIsCartEmpty(true);
@@ -66,7 +82,7 @@ export default function TakeAwayViewCart() {
                 }
 
                 setLoading(false);
-        }, [calculateTotalPrice]);
+        }, [calculateTotalPrice, customerdata.data?._id]);
 
         useEffect(() => {
                 fetchCartItems();
@@ -88,6 +104,13 @@ export default function TakeAwayViewCart() {
                 setCartItems(updatedItems);
                 calculateTotalPrice(updatedItems);
                 Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+
+                const custId = customerdata.data?._id;
+                if (custId) {
+                        BackendApis.UpdateActiveCartQuantity(custId, 2, foodid, newQuantity).catch((e) =>
+                                console.error("Error updating takeaway active cart quantity in DB:", e)
+                        );
+                }
         };
 
         const handleRemoveItem = (foodid) => {
@@ -98,6 +121,13 @@ export default function TakeAwayViewCart() {
                 setCartItems(updatedItems);
                 calculateTotalPrice(updatedItems);
                 Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+
+                const custId = customerdata.data?._id;
+                if (custId) {
+                        BackendApis.RemoveActiveCartItem(custId, 2, foodid).catch((e) =>
+                                console.error("Error removing item from takeaway active cart in DB:", e)
+                        );
+                }
 
                 if (updatedItems.length === 0) {
                         setIsCartEmpty(true);
@@ -129,6 +159,9 @@ export default function TakeAwayViewCart() {
 
                         if (response.status === 200) {
                                 Methods.deleteCookie("takeaway_addtocart");
+                                BackendApis.ClearActiveCart(customerdata.data._id, 2).catch((e) =>
+                                        console.error("Error clearing DB cart:", e)
+                                );
                                 showPopup("Order placed successfully!", "success");
 
                                 setTimeout(() => {

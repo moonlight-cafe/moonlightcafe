@@ -215,7 +215,7 @@ const OrderHistory = () => {
                                                 </div>
 
                                                 {clientEmail ? (
-                                                        <div className="history-detail-card">
+                                                        <div className="history-detail-card history-detail-card-email">
                                                                 <span className="history-detail-label">Login Email</span>
                                                                 <div className="history-detail-value">
                                                                         <span className="material-symbols-outlined">alternate_email</span>
@@ -226,17 +226,18 @@ const OrderHistory = () => {
                                         </div>
 
                                         <div className="history-quick-actions history-board-actions">
-                                                <button className="outline-premium-btn" onClick={handleOpenPastOrders}>
-                                                        <span className="material-symbols-outlined">history</span>
-                                                        Past Orders
-                                                </button>
                                                 <button className="outline-premium-btn" onClick={handleAddMoreItems}>
                                                         <span className="material-symbols-outlined">add_shopping_cart</span>
                                                         Add More
                                                 </button>
                                                 <button className="outline-premium-btn" onClick={handleReturnToCart}>
                                                         <span className="material-symbols-outlined">arrow_back</span>
-                                                        Return to Cart </button>
+                                                        Return to Cart
+                                                </button>
+                                                <button className="outline-premium-btn" onClick={handleOpenPastOrders}>
+                                                        <span className="material-symbols-outlined">history</span>
+                                                        Past Orders
+                                                </button>
                                         </div>
                                 </div>
                         </header>
@@ -401,16 +402,16 @@ const OrderHistory = () => {
                         {/* Billing Modal */}
                         {modalVisible && (
                                 <div className={`modal-overlay user-not-select ${isAnimatingOut ? "fade-out" : ""}`}>
-                                        <div className={`modal-content-select width-40 alert-modal ${isAnimatingOut ? "fade-out" : ""}`}>
+                                        <div className={`modal-content-select width-40 alert-modal confirm-billing-modal ${isAnimatingOut ? "fade-out" : ""}`}>
                                                 <span className="material-symbols-outlined main-color modal-icon fs-50">receipt_long</span>
                                                 <h3 className="modal-title fs-25">Confirm Billing?</h3>
                                                 <p className="main-color fs-20">
                                                         Please review your summary. Once confirmed, you'll be directed to the final bill.
                                                 </p>
                                                 <p className="required fs-18">This action cannot be undone.</p>
-                                                <div className="mt-20">
-                                                        <button className="main-btn mr-20 plr-40" onClick={handleModalConfirm}>Confirm</button>
+                                                <div className="mt-20 modal-actions-group">
                                                         <button className="main-cancle-btn ml-20 plr-40" onClick={handleModalNo}>Cancel</button>
+                                                        <button className="main-btn mr-20 plr-40" onClick={handleModalConfirm}>Confirm</button>
                                                 </div>
                                         </div>
                                 </div>

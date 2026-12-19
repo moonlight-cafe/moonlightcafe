@@ -1,5 +1,5 @@
 import { API as SharedAPI, Method as SharedMethod, Config as SharedConfig } from "../config/Init.js";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
 
@@ -55,6 +55,13 @@ function Login() {
   const popupTimer = useRef(null);
   const [name, setName] = useState("");
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.body.classList.add("auth-page-body");
+    return () => {
+      document.body.classList.remove("auth-page-body");
+    };
+  }, []);
 
   const showPopup = (message, type = "error") => {
     method.showPopup(setPopup, popupTimer, message, type);
@@ -168,7 +175,7 @@ function Login() {
           <p className="designer-message">Developed by Jainil and Team.</p>
         </div>
       ) : (
-        <div className="auth-outer-wrapper user-not-select">
+        <div className="auth-outer-wrapper login-outer-wrapper user-not-select">
           <div className="auth-left-panel">
             <div className="auth-left-content">
               <h1 className="auth-welcome-title">Welcome To</h1>

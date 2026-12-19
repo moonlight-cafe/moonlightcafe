@@ -213,7 +213,7 @@ const DineInBilling = () => {
                                                 </button><br />
                                         </div>
                                 ) : (
-                                        <div className="common-tbl-box mlr-20 user-not-select split-layout" data-aos="zoom-in">
+                                        <div className="common-tbl-box user-not-select split-layout" data-aos="zoom-in">
                                                 <div className="billing-header-modern">
                                                         <div className="bhm-left">
                                                                 <div className="bhm-icon-box">
@@ -349,12 +349,14 @@ const DineInBilling = () => {
                                                                         {/* ── Actions ── */}
                                                                         <div className="payment-interaction-zone">
                                                                                 {orderData?.adminstatus === 0 ? (
-                                                                                        <div style={{ display: 'flex', gap: '15px', justifyContent: 'center', width: '100%', flexDirection: isMobile ? 'column' : 'row' }}>
-                                                                                                <button className="main-btn plr-40 mx-auto" onClick={PayViaCashFunction} disabled={isProcessing} style={{ width: isMobile ? '100%' : 'auto' }}>
-                                                                                                        {isProcessing ? "Processing..." : "Pay with Cash"}
+                                                                                        <div className="billing-action-buttons">
+                                                                                                <button className="main-btn" onClick={PayViaCashFunction} disabled={isProcessing}>
+                                                                                                        <span className="material-symbols-outlined">payments</span>
+                                                                                                        <span>{isProcessing ? "Processing..." : "Pay with Cash"}</span>
                                                                                                 </button>
-                                                                                                <button className="main-btn plr-40 mx-auto" onClick={PayOnlineFunction} disabled={isProcessing} style={{ width: isMobile ? '100%' : 'auto' }}>
-                                                                                                        {isProcessing ? "Processing..." : "Pay Online"}
+                                                                                                <button className="main-btn" onClick={PayOnlineFunction} disabled={isProcessing}>
+                                                                                                        <span className="material-symbols-outlined">credit_card</span>
+                                                                                                        <span>{isProcessing ? "Processing..." : "Pay Online"}</span>
                                                                                                 </button>
                                                                                         </div>
                                                                                 ) : (
