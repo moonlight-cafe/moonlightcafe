@@ -21,6 +21,7 @@ export default function DineinSelectTable() {
   const [popup, setPopup] = useState({ message: "", type: "", visible: false });
   const [isAnimatingAlertOut, setIsAnimatingAlertOut] = useState(false);
   const [pendingPaymentOrder, setPendingPaymentOrder] = useState(null);
+  const [cafeStatus, setCafeStatus] = useState(null);
   const popupTimer = useRef(null);
 
   const showPopup = (message, type = "error") => {
@@ -52,9 +53,15 @@ export default function DineinSelectTable() {
           return;
         }
 
-        // 2. Fetch available tables if customer has no active table
+        // 2. Fetch available tables & cafe status if customer has no active table
         Methods.deleteCookie("selectedTable");
-        const response = await BackendAPIs.FreeTables();
+        const [response, settingsRes] = await Promise.all([
+          BackendAPIs.FreeTables(),
+          BackendAPIs.GetSettings().catch(() => null),
+        ]);
+        if (settingsRes?.status === 200 && settingsRes?.data?.cafeStatus) {
+          setCafeStatus(settingsRes.data.cafeStatus);
+        }
         const allTables = response.data || [];
         setTables(allTables);
       } catch (err) {
@@ -105,6 +112,13 @@ export default function DineinSelectTable() {
   }, [tables])
 
   const handleTableClick = (table) => {
+    if (cafeStatus && cafeStatus.isOpen === false) {
+      showPopup(
+        cafeStatus.message || "Cafe is currently closed. Table cannot be selected right now.",
+        "error"
+      );
+      return;
+    }
     if (table.isavailable === 0) {
       setModalAction({ type: "booked", table });
       setModalVisible(true);
@@ -137,6 +151,14 @@ export default function DineinSelectTable() {
     } else if (selecttbl.status === 402 && selecttbl.order) {
       setModalVisible(false);
       setPendingPaymentOrder(selecttbl.order);
+    } else if (selecttbl.cafeClosed) {
+      setCafeStatus((prev) => ({ ...(prev || {}), isOpen: false, message: selecttbl.message }));
+      showPopup(selecttbl.message || "Cafe is currently closed. Table cannot be selected right now.", "error");
+      setIsAnimatingAlertOut(true);
+      setTimeout(() => {
+        setModalVisible(false);
+        setIsAnimatingAlertOut(false);
+      }, 300);
     } else {
       showPopup(selecttbl.message || "Failed to select table", "error");
       const response = await BackendAPIs.FreeTables();
@@ -172,6 +194,8 @@ export default function DineinSelectTable() {
             <p className="dinein-subtitle">Please select the table you are currently seated at to begin your orders.</p>
           </div>
         </header>
+
+        {Methods.renderClosedBanner(cafeStatus)}
 
         {loading ? (
           Methods.showLoader()

@@ -1,5 +1,8 @@
 .history-page-wrapper {
     min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
 }
 
 .history-header-v2 {
@@ -111,6 +114,8 @@
     border-radius: 22px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .history-detail-label {
@@ -219,9 +224,11 @@
 /* GRID LAYOUT */
 .history-grid-layout {
     display: grid;
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 40px;
     align-items: start;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 /* ============================================================
@@ -242,6 +249,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-width: 0;
 }
 
 /* ─ Card shell ─ */
@@ -508,6 +516,7 @@
 .billing-sidebar-column {
     position: sticky;
     top: 110px;
+    min-width: 0;
 }
 
 .billing-panel {
@@ -563,6 +572,8 @@
     text-align: center;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .billing-inline-stat:hover {

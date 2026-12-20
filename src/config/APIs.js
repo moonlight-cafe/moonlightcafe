@@ -400,4 +400,8 @@ export default class APIs {
         RazorpayVerifyPayment(payload) {
                 return this.safePost("payment/razorpay/verify", payload);
         }
+
+        GetSettings() {
+                return this.safePost("settings/get", {});
+        }
 }

@@ -1,270 +1,463 @@
 import { API as SharedAPI, Method as SharedMethod } from "../config/Init.js";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import Navbar from "./Navbar.js";
+import AOS from "aos";
+import "aos/dist/aos.css";
 import "./ViewCart.css";
 
 const BackendApis = SharedAPI;
 const Methods = SharedMethod;
 
 export default function TakeAwayViewCart() {
-        const { randomString } = useParams();
-        const navigate = useNavigate();
+  const { randomString } = useParams();
+  const navigate = useNavigate();
 
-        const customerdata = Methods.checkLoginStatus();
+  const customerdata = Methods.checkLoginStatus();
+  const [cartItems, setCartItems] = useState([]);
+  const [totalPrice, setTotalPrice] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [isCartEmpty, setIsCartEmpty] = useState(false);
+  const [popup, setPopup] = useState({ message: "", type: "", visible: false });
+  const popupTimer = useRef(null);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [cafeStatus, setCafeStatus] = useState(null);
+  const [removingIds, setRemovingIds] = useState({});
+  const removalTimersRef = useRef({});
 
-        const [cartItems, setCartItems] = useState([]);
-        const [totalPrice, setTotalPrice] = useState(0);
-        const [loading, setLoading] = useState(true);
-        const [error, setError] = useState(null);
-        const [isCartEmpty, setIsCartEmpty] = useState(false);
-        const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const showPopup = (message, type = "error") => {
+    Methods.showPopup(setPopup, popupTimer, message, type, 5000);
+  };
 
-        const [popup, setPopup] = useState({
-                message: "",
-                type: "",
-                visible: false,
-        });
+  useEffect(() => {
+    AOS.init({ duration: 800, once: true });
+    if (customerdata.status !== 200) {
+      localStorage.setItem("redirectAfterLogin", window.location.pathname);
+      navigate("/login");
+      return;
+    }
 
-        const popupTimer = useRef(null);
+    const loadSettings = async () => {
+      try {
+        const res = await BackendApis.GetSettings();
+        if (res?.status === 200 && res?.data?.cafeStatus) {
+          setCafeStatus(res.data.cafeStatus);
+        }
+      } catch (e) {}
+    };
+    loadSettings();
 
-        const showPopup = (message, type = "error") => {
-                Methods.showPopup(setPopup, popupTimer, message, type, 5000);
-        };
+    const handleScroll = () => {
+      if (window.scrollY > 400) {
+        setShowScrollTop(true);
+      } else {
+        setShowScrollTop(false);
+      }
+    };
 
-        useEffect(() => {
-                if (customerdata.status !== 200) {
-                        localStorage.setItem("redirectAfterLogin", window.location.pathname);
-                        navigate("/login");
-                }
-        }, [navigate]);
+    window.addEventListener("scroll", handleScroll);
+    const timers = removalTimersRef.current;
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      Object.values(timers).forEach((t) => clearTimeout(t));
+    };
+  }, [navigate]);
 
-        const clientName = customerdata?.data?.name || "";
-        const clientEmail = customerdata?.data?.email || "";
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-        const calculateTotalPrice = useCallback((items) => {
-                const subtotal = items.reduce(
-                        (acc, item) => acc + (Number(item.price) * Number(item.quantity || 1)),
-                        0
-                );
-                setTotalPrice(subtotal);
-        }, []);
+  const clientName = customerdata?.data?.name || "Customer";
+  const clientEmail = customerdata?.data?.email || "";
+  const totalItems = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
+  const selectedDishes = cartItems.length;
 
-        const fetchCartItems = useCallback(async () => {
-                setLoading(true);
-                setError(null);
+  const calculateTotalPrice = useCallback((items) => {
+    const subtotal = items.reduce(
+      (acc, item) => acc + Number(item.price) * Number(item.quantity || 1),
+      0
+    );
+    setTotalPrice(subtotal);
+  }, []);
 
-                const savedCart = Methods.getCookie("takeaway_addtocart");
-                let itemsToDisplay = Array.isArray(savedCart) && savedCart.length > 0 ? savedCart : [];
+  const fetchCartItems = useCallback(async () => {
+    setLoading(true);
 
-                const custId = customerdata.data?._id;
-                if (custId) {
-                        try {
-                                const dbCartRes = await BackendApis.GetActiveCart(custId, 2);
-                                if (dbCartRes?.status === 200 && Array.isArray(dbCartRes.data?.items) && dbCartRes.data.items.length > 0) {
-                                        itemsToDisplay = dbCartRes.data.items;
-                                        Methods.setCookie("takeaway_addtocart", itemsToDisplay, 30);
-                                } else if (itemsToDisplay.length > 0) {
-                                        await BackendApis.SyncActiveCart(custId, 2, itemsToDisplay);
-                                }
-                        } catch (e) {
-                                console.error("Error fetching takeaway cart from DB:", e);
-                        }
-                }
+    const savedCart = Methods.getCookie("takeaway_addtocart");
+    let itemsToDisplay = Array.isArray(savedCart) && savedCart.length > 0 ? savedCart : [];
 
-                if (itemsToDisplay && itemsToDisplay.length > 0) {
-                        setCartItems(itemsToDisplay);
-                        setIsCartEmpty(false);
-                        calculateTotalPrice(itemsToDisplay);
-                } else {
-                        setCartItems([]);
-                        setIsCartEmpty(true);
-                        setError("Your cart is empty.");
-                }
+    const custId = customerdata.data?._id;
+    if (custId) {
+      try {
+        const dbCartRes = await BackendApis.GetActiveCart(custId, 2);
+        if (
+          dbCartRes?.status === 200 &&
+          Array.isArray(dbCartRes.data?.items) &&
+          dbCartRes.data.items.length > 0
+        ) {
+          itemsToDisplay = dbCartRes.data.items;
+          Methods.setCookie("takeaway_addtocart", itemsToDisplay, 30);
+        } else if (itemsToDisplay.length > 0) {
+          await BackendApis.SyncActiveCart(custId, 2, itemsToDisplay);
+        }
+      } catch (e) {
+        console.error("Error fetching takeaway cart from DB:", e);
+      }
+    }
 
-                setLoading(false);
-        }, [calculateTotalPrice, customerdata.data?._id]);
+    if (itemsToDisplay && itemsToDisplay.length > 0) {
+      setCartItems(itemsToDisplay);
+      setIsCartEmpty(false);
+      calculateTotalPrice(itemsToDisplay);
+    } else {
+      setCartItems([]);
+      setIsCartEmpty(true);
+    }
+    setLoading(false);
+  }, [calculateTotalPrice, customerdata.data?._id]);
 
-        useEffect(() => {
-                fetchCartItems();
-        }, [fetchCartItems]);
+  useEffect(() => {
+    fetchCartItems();
+  }, [fetchCartItems]);
 
-        const handleQuantityChange = (foodid, newQuantity) => {
-                if (newQuantity < 1) return;
+  const handleQuantityChange = async (foodid, newQuantity) => {
+    if (newQuantity < 1) return;
 
-                const updatedItems = cartItems.map((item) => {
-                        if (item.foodid === foodid) {
-                                return {
-                                        ...item,
-                                        quantity: newQuantity,
-                                };
-                        }
-                        return item;
-                });
+    const updatedItems = cartItems.map((item) => {
+      if (item.foodid === foodid) {
+        return { ...item, quantity: newQuantity };
+      }
+      return item;
+    });
 
-                setCartItems(updatedItems);
-                calculateTotalPrice(updatedItems);
-                Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+    setCartItems(updatedItems);
+    calculateTotalPrice(updatedItems);
+    Methods.setCookie("takeaway_addtocart", updatedItems, 30);
 
-                const custId = customerdata.data?._id;
-                if (custId) {
-                        BackendApis.UpdateActiveCartQuantity(custId, 2, foodid, newQuantity).catch((e) =>
-                                console.error("Error updating takeaway active cart quantity in DB:", e)
-                        );
-                }
-        };
+    const custId = customerdata.data?._id;
+    if (custId) {
+      BackendApis.UpdateActiveCartQuantity(custId, 2, foodid, newQuantity).catch((e) =>
+        console.error("Error updating takeaway active cart quantity in DB:", e)
+      );
+    }
+  };
 
-        const handleRemoveItem = (foodid) => {
-                const updatedItems = cartItems.filter(
-                        (item) => item.foodid !== foodid
-                );
+  const handleRemoveItem = async (foodid) => {
+    if (removingIds[foodid]) return;
 
-                setCartItems(updatedItems);
-                calculateTotalPrice(updatedItems);
-                Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+    // Start iPhone notification slide-left + collapse animation
+    setRemovingIds((prev) => ({ ...prev, [foodid]: true }));
 
-                const custId = customerdata.data?._id;
-                if (custId) {
-                        BackendApis.RemoveActiveCartItem(custId, 2, foodid).catch((e) =>
-                                console.error("Error removing item from takeaway active cart in DB:", e)
-                        );
-                }
+    // Persist removal immediately in background
+    const custId = customerdata.data?._id;
+    if (custId) {
+      BackendApis.RemoveActiveCartItem(custId, 2, foodid).catch((e) =>
+        console.error("Error removing item from takeaway active cart in DB:", e)
+      );
+    }
 
-                if (updatedItems.length === 0) {
-                        setIsCartEmpty(true);
-                        setError("Your cart is empty.");
-                }
-        };
+    // Remove from state after slide + smooth height collapse completes
+    removalTimersRef.current[foodid] = setTimeout(() => {
+      setCartItems((prev) => {
+        const updatedItems = prev.filter((item) => item.foodid !== foodid);
+        calculateTotalPrice(updatedItems);
+        Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+        if (updatedItems.length === 0) {
+          setIsCartEmpty(true);
+        }
+        return updatedItems;
+      });
+      setRemovingIds((prev) => {
+        const next = { ...prev };
+        delete next[foodid];
+        return next;
+      });
+      delete removalTimersRef.current[foodid];
+    }, 440);
+  };
 
-        const handleOrderPlaced = async () => {
-                if (isPlacingOrder) return;
+  const handleOrderPlaced = async () => {
+    if (isPlacingOrder) return;
+    if (cafeStatus && cafeStatus.isOpen === false) {
+      showPopup(cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.", "warning");
+      return;
+    }
+    setIsPlacingOrder(true);
 
-                setIsPlacingOrder(true);
+    try {
+      const cartData = {
+        customerid: customerdata.data._id,
+        data: cartItems.map((item) => ({
+          foodid: item.foodid,
+          foodcode: item.foodcode || "",
+          foodname: item.foodname || "",
+          quantity: item.quantity || 1,
+          price: item.price || "0",
+          imageurl: item.imageurl || "",
+        })),
+        totalamount: parseInt(totalPrice, 10),
+        servicetype: 2,
+      };
 
-                try {
-                        const cartData = {
-                                customerid: customerdata.data._id,
-                                data: cartItems.map((item) => ({
-                                        foodid: item.foodid,
-                                        foodcode: item.foodcode || "",
-                                        foodname: item.foodname || "",
-                                        quantity: item.quantity || 1,
-                                        price: item.price || "0",
-                                        imageurl: item.imageurl || "",
-                                })),
-                                totalamount: parseInt(totalPrice),
-                                servicetype: 2,
-                        };
+      const response = await BackendApis.AddtoCart(cartData);
 
-                        const response = await BackendApis.AddtoCart(cartData);
+      if (response.status === 200) {
+        Methods.deleteCookie("takeaway_addtocart");
+        BackendApis.ClearActiveCart(customerdata.data._id, 2).catch((e) =>
+          console.error("Error clearing DB cart:", e)
+        );
+        showPopup("Order placed successfully!", "success");
 
-                        if (response.status === 200) {
-                                Methods.deleteCookie("takeaway_addtocart");
-                                BackendApis.ClearActiveCart(customerdata.data._id, 2).catch((e) =>
-                                        console.error("Error clearing DB cart:", e)
-                                );
-                                showPopup("Order placed successfully!", "success");
+        setTimeout(() => {
+          navigate(`/take-away/order/summery/${randomString}`);
+        }, 1200);
+      } else {
+        if (response.cafeClosed) {
+          setCafeStatus((prev) => ({ ...(prev || {}), isOpen: false, message: response.message }));
+        }
+        showPopup(response.message || "Failed to place the order.", "error");
+        setIsPlacingOrder(false);
+      }
+    } catch (err) {
+      console.error(err);
+      showPopup("Something went wrong. Please try again.", "error");
+      setIsPlacingOrder(false);
+    }
+  };
 
-                                setTimeout(() => {
-                                        navigate(`/take-away/order/summery/${randomString}`);
-                                }, 1000);
-                        } else {
-                                showPopup("Failed to place the order.", "error");
-                                setIsPlacingOrder(false);
-                        }
-                } catch (err) {
-                        console.error(err);
-                        showPopup("Something went wrong.", "error");
-                        setIsPlacingOrder(false);
-                }
-        };
+  if (loading) {
+    return (
+      <div className="full-height-page">
+        <div className="loader-wrap">
+          {Methods.showLoader()}
+          <p className="loading-text">PREPARING YOUR ORDER</p>
+        </div>
+      </div>
+    );
+  }
 
-        return (
-                <>
-                        <div className="view-cart-container">
-                                <h2 className="view-cart-h2">Your Cart</h2>
-                                <hr
-                                        style={{
-                                                backgroundColor: "#47d9a8",
-                                                height: "2px",
-                                                border: "none",
-                                        }}
-                                />
+  return (
+    <div className="cart-page-wrapper user-not-select">
+      <Navbar />
+      {Methods.renderPopup(popup, () => Methods.hidePopup(setPopup, popupTimer))}
 
-                                <div className="customer-details">
-                                        <p>Name: {clientName}</p>
-                                        <p>Email: {clientEmail}</p>
-                                </div>
+      <header className="cart-header-v2" data-aos="fade-down">
+        <div className="cart-header-main">
+          <span className="material-symbols-outlined header-icon">shopping_cart</span>
+          <div className="cart-header-copy">
+            <span className="cart-header-tag">Take-Away Cart</span>
+            <h1>Your Cart</h1>
+          </div>
+        </div>
+        <div className="cart-context-board">
+          <div className="context-board-intro">
+            <span className="material-symbols-outlined">takeout_dining</span>
+            <div>
+              <p>Everything for your pickup order is in one place.</p>
+              <small>Review dishes, fine-tune quantities, and send the order to the kitchen when you're ready.</small>
+            </div>
+          </div>
 
-                                {loading ? (
-                                        <p>Loading...</p>
-                                ) : error ? (
-                                        <p className="empty-cart">{error}</p>
-                                ) : (
-                                        <>
-                                                <div className="view-cart-items">
-                                                        {cartItems.map((item) => (
-                                                                <div key={item.foodid} className="view-cart-item">
-                                                                        <img
-                                                                                src={item.imageurl}
-                                                                                alt={item.foodname}
-                                                                                className="view-cart-item-image"
-                                                                        />
+          <div className="context-board-grid">
+            <div className="context-detail-card">
+              <span className="context-detail-label main-color">Order Type</span>
+              <div className="context-detail-value">
+                <span className="material-symbols-outlined">takeout_dining</span>
+                <strong>Take-Away</strong>
+              </div>
+            </div>
 
-                                                                        <div className="view-cart-item-details">
-                                                                                <h4 className="view-cart-item-details-h4">{item.foodname}</h4>
-                                                                                <p className="view-cart-item-details-p fs-18">Price: ₹{(Number(item.price) * Number(item.quantity || 1)).toFixed(2)}</p>
-                                                                                <div className="quantity-controls">
-                                                                                        <button className="main-btn plr-10 ptb-1" onClick={() => handleQuantityChange(item.foodid, item.quantity - 1)}>
-                                                                                                <span className="material-symbols-outlined mt-5">remove</span>
-                                                                                        </button>
-                                                                                        <span className="quantity-display">{item.quantity}</span>
-                                                                                        <button className="main-btn plr-10 ptb-1" onClick={() => handleQuantityChange(item.foodid, item.quantity + 1)}>
-                                                                                                <span className="material-symbols-outlined mt-5">add</span>
-                                                                                        </button>
-                                                                                </div>
-                                                                                <button className="main-btn plr-10 ptb-1" onClick={() => handleRemoveItem(item.foodid)}>
-                                                                                        <span className="material-symbols-outlined mt-5">delete</span>
-                                                                                </button>
-                                                                        </div>
-                                                                </div>
-                                                        ))}
-                                                </div>
+            <div className="context-detail-card">
+              <span className="context-detail-label main-color">Name</span>
+              <div className="context-detail-value">
+                <span className="material-symbols-outlined">person</span>
+                <strong>{clientName}</strong>
+              </div>
+            </div>
 
-                                                <h3 className="total-price-h3">
-                                                        Price: ₹{totalPrice.toFixed(2)}
-                                                </h3>
+            {clientEmail ? (
+              <div className="context-detail-card context-detail-card-email">
+                <span className="context-detail-label main-color">Email</span>
+                <div className="context-detail-value">
+                  <span className="material-symbols-outlined">alternate_email</span>
+                  <strong>{clientEmail}</strong>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
 
-                                                <div className="view-cart-summary">
-                                                        <button className="main-btn fs-18" onClick={() => navigate(`/take-away/menu/${randomString}`)}>
-                                                                Add Another Item
-                                                        </button>
-
-                                                        <button className="main-btn mr-20 ml-20 fs-18" onClick={handleOrderPlaced} disabled={isPlacingOrder}>
-                                                                {isPlacingOrder ? "Placing Order..." : "Order Placed"}
-                                                        </button>
-
-                                                        <button className="main-btn fs-18" onClick={() => navigate(`/take-away/order/summery/${randomString}`)}>
-                                                                View Last Orders
-                                                        </button>
-                                                </div>
-                                        </>
-                                )}
-
-                                {isCartEmpty && (
-                                        <div style={{ marginTop: "20px" }}>
-                                                <button className="main-btn mr-20 fs-18" onClick={() => navigate(`/take-away/menu/${randomString}`)}>
-                                                        Add something
-                                                </button>
-                                                <button className="main-btn fs-18" onClick={() => navigate(`/take-away/order/summery/${randomString}`)}>
-                                                        View Last Orders
-                                                </button>
-                                        </div>
-                                )}
+      <main className="cart-container-v2">
+        {Methods.renderClosedBanner(cafeStatus)}
+        {isCartEmpty || cartItems.length === 0 ? (
+          <div className="empty-cart-v2" data-aos="zoom-in">
+            <span className="material-symbols-outlined">shopping_bag</span>
+            <h2>Your cart is empty...</h2>
+            <p>Ready to discover some spectacular flavors?</p>
+            <div className="empty-cart-actions">
+              <button
+                className="main-btn"
+                onClick={() => navigate(`/take-away/menu/${randomString}`)}
+              >
+                Explore Menu
+              </button>
+              <button
+                className="main-btn"
+                onClick={() => navigate(`/take-away/order/summery/${randomString}`)}
+              >
+                Orders
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="cart-grid-layout">
+            <section className="cart-items-column">
+              {cartItems.map((item, idx) => {
+                const basePrice = parseFloat(item.price) || 0;
+                const qty = Number(item.quantity || 1);
+                const lineTotal = basePrice * qty;
+                const isRemoving = Boolean(removingIds[item.foodid]);
+                return (
+                  <div
+                    key={item.foodid}
+                    className={`cart-item-collapse ${isRemoving ? "removing" : ""}`}
+                  >
+                    <div className="cart-item-collapse-inner">
+                      <div
+                        className={`cart-item-modern ${isRemoving ? "slide-remove-left" : ""}`}
+                        data-aos="fade-up"
+                        data-aos-delay={idx * 50}
+                      >
+                        <div className="item-thumb">
+                          <img src={item.imageurl} alt={item.foodname} />
                         </div>
 
-                        {Methods.renderPopup(popup, () =>
-                                Methods.hidePopup(setPopup, popupTimer)
-                        )}
-                </>
-        );
+                        <div className="item-content">
+                          <div className="item-top-row">
+                            <div className="item-title-block">
+                              <h3>{item.foodname}</h3>
+                              <span className="item-base-price-chip">
+                                Base: ₹{basePrice.toFixed(2)} / each
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="delete-icon-btn"
+                              onClick={() => handleRemoveItem(item.foodid)}
+                              disabled={isRemoving}
+                              aria-label={`Remove ${item.foodname}`}
+                            >
+                              <span className="material-symbols-outlined">delete_sweep</span>
+                            </button>
+                          </div>
+
+                          <div className="item-bottom-row">
+                            <div className="item-price-stack">
+                              <div className="item-price-glow">₹{lineTotal.toFixed(2)}</div>
+                              {qty > 1 && (
+                                <span className="item-price-calc">
+                                  ₹{basePrice.toFixed(2)} × {qty}
+                                </span>
+                              )}
+                            </div>
+                            <div className="qty-stepper">
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item.foodid, qty - 1)}
+                                disabled={isRemoving || qty <= 1}
+                                aria-label="Decrease quantity"
+                              >
+                                <span className="material-symbols-outlined">remove</span>
+                              </button>
+                              <span className="qty-val">{qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item.foodid, qty + 1)}
+                                disabled={isRemoving}
+                                aria-label="Increase quantity"
+                              >
+                                <span className="material-symbols-outlined">add</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+
+            <aside className="cart-summary-column" data-aos="fade-left">
+              <div className="checkout-panel checkout-panel-compact">
+                <div className="checkout-compact-header">
+                  <div>
+                    <span className="checkout-kicker">Order Summary</span>
+                  </div>
+                </div>
+
+                <div className="checkout-inline-stats">
+                  <div className="checkout-inline-stat">
+                    <span className="checkout-inline-stat-span main-color">Dishes</span>
+                    <span className="checkout-inline-stat-strong">{selectedDishes}</span>
+                  </div>
+                  <div className="checkout-inline-stat">
+                    <span className="checkout-inline-stat-span main-color">Items</span>
+                    <span className="checkout-inline-stat-strong">{totalItems}</span>
+                  </div>
+
+                  <div className="checkout-inline-stat">
+                    <span className="checkout-inline-stat-span main-color">Amount</span>
+                    <span className="checkout-inline-stat-strong">₹{totalPrice.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="summary-cta-group">
+                  <button
+                    className="main-btn width-100 place-order-btn"
+                    onClick={handleOrderPlaced}
+                    disabled={isPlacingOrder || cafeStatus?.isOpen === false}
+                  >
+                    <span className="material-symbols-outlined">
+                      {cafeStatus?.isOpen === false ? "schedule" : "check_circle"}
+                    </span>
+                    {cafeStatus?.isOpen === false
+                      ? "Cafe Closed"
+                      : isPlacingOrder
+                      ? "Placing Order..."
+                      : "Place Order"}
+                  </button>
+
+                  <div className="summary-footer-actions">
+                    <button
+                      className="summary-ghost-btn"
+                      onClick={() => navigate(`/take-away/menu/${randomString}`)}
+                    >
+                      <span className="material-symbols-outlined">add</span> Add More
+                    </button>
+                    <button
+                      className="summary-ghost-btn"
+                      onClick={() => navigate(`/take-away/order/summery/${randomString}`)}
+                    >
+                      <span className="material-symbols-outlined">history</span> History
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        )}
+      </main>
+
+      <button
+        className={`scroll-top-btn ${showScrollTop ? "visible" : ""}`}
+        onClick={scrollToTop}
+        aria-label="Scroll to top"
+      >
+        <span className="material-symbols-outlined">keyboard_arrow_up</span>
+      </button>
+    </div>
+  );
 }

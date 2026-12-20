@@ -11,10 +11,10 @@ import GoogleLogo from "../assets/GoogleLogo.png";
 class Config {
         constructor() {
                 // this.backendurl = "http://192.168.1.4:8080/moonlightcafe/v1/";
+                this.backendurl = "https://api-moonlightcafe.onrender.com/moonlightcafe/v1/";
                 this.menuFeaturedImg = MenuFeatured;
                 this.accesskey = "Moonlight_Cafe_A4C9D2F1-5F21-A5E7-4C8B-C1D9B6F0A277";
                 this.issuer = "web";
-                this.backendurl = "https://api-moonlightcafe.onrender.com/moonlightcafe/v1/";
                 this.upiId = "jainilam75-1@okhdfcbank";
                 this.allowtax = 1;
                 this.taxdetails = {

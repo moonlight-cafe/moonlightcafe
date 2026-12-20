@@ -10,351 +10,591 @@ const BackendApis = SharedAPI;
 const Methods = SharedMethod;
 
 export default function TakeAwayOrderMenu() {
-        const { randomString } = useParams();
-        const navigate = useNavigate();
+  const { randomString } = useParams();
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const customerdata = Methods.checkLoginStatus();
+  const [categories, setCategories] = useState([]);
+  const [foodItems, setFoodItems] = useState([]);
+  const [addedItems, setAddedItems] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [popup, setPopup] = useState({ message: "", type: "", visible: false });
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [animatingItemId, setAnimatingItemId] = useState(null);
+  const [cafeStatus, setCafeStatus] = useState(null);
+  const popupTimer = useRef(null);
+  const navigate = useNavigate();
 
-        const [selectedCategory, setSelectedCategory] = useState("All");
-        const [categories, setCategories] = useState([]);
-        const [foodItems, setFoodItems] = useState([]);
-        const [addedItems, setAddedItems] = useState([]);
-        const [favoriteIds, setFavoriteIds] = useState([]);
-        const [searchQuery, setSearchQuery] = useState("");
-        const [loading, setLoading] = useState(true);
-        const [error, setError] = useState(null);
-        const [popup, setPopup] = useState({ message: "", type: "", visible: false });
+  const categoryBtnRefs = useRef({});
+  const pillContainerRef = useRef(null);
+  const isClickScrolling = useRef(false);
+  const scrollAnimFrameRef = useRef(null);
 
-        const popupTimer = useRef(null);
-        const customerdata = Methods.checkLoginStatus();
+  useEffect(() => {
+    const handleUserScrollInterrupt = () => {
+      if (isClickScrolling.current) {
+        if (scrollAnimFrameRef.current) {
+          window.cancelAnimationFrame(scrollAnimFrameRef.current);
+          scrollAnimFrameRef.current = null;
+        }
+        isClickScrolling.current = false;
+      }
+    };
 
-        const showPopup = (message, type = "error") => {
-                Methods.showPopup(setPopup, popupTimer, message, type);
-        };
+    window.addEventListener("wheel", handleUserScrollInterrupt, { passive: true });
+    window.addEventListener("touchmove", handleUserScrollInterrupt, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", handleUserScrollInterrupt);
+      window.removeEventListener("touchmove", handleUserScrollInterrupt);
+      if (scrollAnimFrameRef.current) {
+        window.cancelAnimationFrame(scrollAnimFrameRef.current);
+      }
+    };
+  }, []);
 
-        useEffect(() => {
-                AOS.init({ duration: 1000, once: true });
+  const showPopup = (message, type = "error") => {
+    Methods.showPopup(setPopup, popupTimer, message, type);
+  };
 
-                if (customerdata.status !== 200) {
-                        localStorage.setItem("redirectAfterLogin", window.location.pathname);
-                        navigate("/login");
-                        return;
-                }
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
 
-                const fetchData = async () => {
-                        try {
-                                const [catRes, foodRes] = await Promise.all([
-                                        BackendApis.FetchCategories(),
-                                        BackendApis.FetchFoodItems(),
-                                ]);
+      if (currentScrollY > 400) {
+        setShowScrollTop(true);
+      } else {
+        setShowScrollTop(false);
+      }
 
-                                setCategories(catRes.data || []);
-                                setFoodItems(foodRes.data || []);
+      if (isClickScrolling.current) return;
 
-                                const cartCookie = Methods.getCookie("takeaway_addtocart");
-                                let initialItems = Array.isArray(cartCookie) ? cartCookie : [];
+      if (currentScrollY < 180) {
+        if (selectedCategory !== "All") {
+          setSelectedCategory("All");
+          if (pillContainerRef.current) {
+            pillContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+          }
+        }
+        return;
+      }
 
-                                const custId = customerdata.data?._id;
-                                if (custId) {
-                                        const [favRes, activeCartRes] = await Promise.all([
-                                                BackendApis.FetchFavItems(custId),
-                                                BackendApis.GetActiveCart(custId, 2)
-                                        ]);
+      const navCapsule = document.querySelector(".nav-sticky-capsule");
+      const capsuleHeight = navCapsule ? navCapsule.offsetHeight : 140;
+      const isMobile = window.innerWidth <= 600;
+      const stickyTop = isMobile ? 70 : 90;
+      const threshold = stickyTop + capsuleHeight + 35;
 
-                                        if (favRes && favRes.status === 200) {
-                                                setFavoriteIds(favRes.data.map((f) => f._id));
-                                        }
+      const isBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 50;
 
-                                        if (activeCartRes?.status === 200 && Array.isArray(activeCartRes.data?.items) && activeCartRes.data.items.length > 0) {
-                                                initialItems = activeCartRes.data.items;
-                                                Methods.setCookie("takeaway_addtocart", initialItems, 30);
-                                        } else if (initialItems.length > 0) {
-                                                BackendApis.SyncActiveCart(custId, 2, initialItems).catch((e) =>
-                                                        console.error("Error initial syncing takeaway cart to DB:", e)
-                                                );
-                                        }
-                                }
-                                setAddedItems(initialItems);
-                        } catch (err) {
-                                console.error(err);
-                                setError("Failed to load menu.");
-                        } finally {
-                                setLoading(false);
-                        }
-                };
+      const visibleCategories = categories.filter((cat) =>
+        foodItems.some(
+          (item) =>
+            item.categorycode === cat.code &&
+            item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+            (!showFavoritesOnly || favoriteIds.includes(item._id))
+        )
+      );
 
-                fetchData();
-        }, [navigate]);
+      if (visibleCategories.length === 0) return;
 
-        const addToCart = (foodItem) => {
-                const existingItem = addedItems.find(
-                        (item) => item.foodid === foodItem._id
-                );
+      if (isBottom) {
+        const lastCat = visibleCategories[visibleCategories.length - 1];
+        if (lastCat && selectedCategory !== lastCat.code) {
+          setSelectedCategory(lastCat.code);
+          const btn = categoryBtnRefs.current[lastCat.code];
+          if (btn && pillContainerRef.current) {
+            const container = pillContainerRef.current;
+            container.scrollTo({
+              left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+              behavior: "smooth",
+            });
+          }
+        }
+        return;
+      }
 
-                let updatedItems;
+      let currentActiveCat = null;
+      for (const cat of visibleCategories) {
+        const section = document.getElementById(`cat-section-${cat.code}`);
+        if (section) {
+          const rect = section.getBoundingClientRect();
+          if (rect.top <= threshold) {
+            currentActiveCat = cat.code;
+          }
+        }
+      }
 
-                if (existingItem) {
-                        updatedItems = addedItems.map((item) =>
-                                item.foodid === foodItem._id
-                                        ? { ...item, quantity: item.quantity + 1 }
-                                        : item
-                        );
-                } else {
-                        updatedItems = [
-                                ...addedItems,
-                                {
-                                        foodid: foodItem._id,
-                                        foodcode: foodItem.code,
-                                        foodname: foodItem.name,
-                                        price: foodItem.price,
-                                        quantity: 1,
-                                        imageurl: foodItem.url,
-                                },
-                        ];
-                }
+      if (currentActiveCat && currentActiveCat !== selectedCategory) {
+        setSelectedCategory(currentActiveCat);
+        const btn = categoryBtnRefs.current[currentActiveCat];
+        if (btn && pillContainerRef.current) {
+          const container = pillContainerRef.current;
+          container.scrollTo({
+            left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+            behavior: "smooth",
+          });
+        }
+      }
+    };
 
-                setAddedItems(updatedItems);
-                Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [categories, foodItems, searchQuery, selectedCategory, showFavoritesOnly, favoriteIds]);
 
-                const custId = customerdata.data?._id;
-                if (custId) {
-                        BackendApis.SyncActiveCart(custId, 2, updatedItems).catch((e) =>
-                                console.error("Error syncing takeaway cart to DB:", e)
-                        );
-                }
-        };
+  useEffect(() => {
+    AOS.init({ duration: 800, once: true });
+    if (customerdata.status !== 200) {
+      localStorage.setItem("redirectAfterLogin", window.location.pathname);
+      navigate("/login");
+      return;
+    }
 
-        const handleToggleFavorite = async (item) => {
-                const customerId = customerdata.data._id;
+    const fetchData = async () => {
+      try {
+        const [catRes, foodRes, settingsRes] = await Promise.all([
+          BackendApis.FetchCategories(),
+          BackendApis.FetchFoodItems(),
+          BackendApis.GetSettings().catch(() => null),
+        ]);
 
-                try {
-                        if (favoriteIds.includes(item._id)) {
-                                const res = await BackendApis.RemoveFavItems(
-                                        customerId,
-                                        item._id,
-                                        item.name
-                                );
-                                if (res.status === 200) {
-                                        setFavoriteIds((prev) => prev.filter((id) => id !== item._id));
-                                        showPopup(res.message, "success");
-                                }
-                        } else {
-                                const res = await BackendApis.AddFavItems(
-                                        customerId,
-                                        item._id,
-                                        item.code,
-                                        item.name
-                                );
-                                if (res.status === 200) {
-                                        setFavoriteIds((prev) => [...prev, item._id]);
-                                        showPopup(res.message, "success");
-                                }
-                        }
-                } catch (err) {
-                        console.error(err);
-                }
-        };
+        if (settingsRes?.status === 200 && settingsRes?.data?.cafeStatus) {
+          setCafeStatus(settingsRes.data.cafeStatus);
+        }
 
-        const handleViewCart = () => {
-                navigate(`/take-away/view-cart/${randomString}`);
-        };
+        setCategories(catRes.data || []);
+        setFoodItems(foodRes.data || []);
 
-        const filteredItems = foodItems.filter((item) => {
-                const matchesCategory =
-                        selectedCategory === "All" || item.categorycode === selectedCategory;
-                const matchesSearch = item.name
-                        .toLowerCase()
-                        .includes(searchQuery.toLowerCase());
-                return matchesCategory && matchesSearch;
+        const cartCookie = Methods.getCookie("takeaway_addtocart");
+        let initialItems = Array.isArray(cartCookie) ? cartCookie : [];
+
+        const custId = customerdata.data?._id;
+        if (custId) {
+          const [favRes, activeCartRes] = await Promise.all([
+            BackendApis.FetchFavItems(custId),
+            BackendApis.GetActiveCart(custId, 2),
+          ]);
+
+          if (favRes && favRes.status === 200) {
+            const favIds = (favRes.data || []).map((fav) => fav._id);
+            setFavoriteIds(favIds);
+          }
+
+          if (
+            activeCartRes?.status === 200 &&
+            Array.isArray(activeCartRes.data?.items) &&
+            activeCartRes.data.items.length > 0
+          ) {
+            initialItems = activeCartRes.data.items;
+            Methods.setCookie("takeaway_addtocart", initialItems, 30);
+          } else if (initialItems.length > 0) {
+            BackendApis.SyncActiveCart(custId, 2, initialItems).catch((e) =>
+              console.error("Error initial syncing takeaway cart to DB:", e)
+            );
+          }
+        }
+        setAddedItems(initialItems);
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        setError("Failed to load menu. Please check your connection.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [navigate]);
+
+  const addToCartWithAnim = (item) => {
+    if (cafeStatus && cafeStatus.isOpen === false) {
+      showPopup(cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.", "warning");
+      return;
+    }
+    addToCart(item);
+    setAnimatingItemId(item._id);
+    setTimeout(() => setAnimatingItemId(null), 600);
+  };
+
+  const addToCart = (foodItem) => {
+    const existingItem = addedItems.find((item) => item.foodid === foodItem._id);
+
+    let updatedItems;
+    if (existingItem) {
+      updatedItems = addedItems.map((item) =>
+        item.foodid === foodItem._id
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      );
+    } else {
+      const newItem = {
+        foodid: foodItem._id,
+        foodcode: foodItem.code,
+        foodname: foodItem.name,
+        price: foodItem.price,
+        quantity: 1,
+        imageurl: foodItem.url,
+      };
+      updatedItems = [...addedItems, newItem];
+    }
+
+    setAddedItems(updatedItems);
+    Methods.setCookie("takeaway_addtocart", updatedItems, 30);
+
+    const custId = customerdata.data?._id;
+    if (custId) {
+      BackendApis.SyncActiveCart(custId, 2, updatedItems).catch((e) =>
+        console.error("Error syncing takeaway cart to DB:", e)
+      );
+    }
+  };
+
+  const handleToggleFavorite = async (item) => {
+    if (customerdata.status !== 200) {
+      localStorage.setItem("redirectAfterLogin", window.location.pathname);
+      navigate("/login");
+      return;
+    }
+
+    const customerId = customerdata.data._id;
+
+    if (favoriteIds.includes(item._id)) {
+      try {
+        const res = await BackendApis.RemoveFavItems(customerId, item._id, item.name);
+
+        if (res.status === 200) {
+          setFavoriteIds((prev) => prev.filter((id) => id !== item._id));
+          showPopup(res.message, "success");
+        }
+      } catch (err) {
+        console.error("Remove favorite error:", err);
+      }
+    } else {
+      try {
+        const res = await BackendApis.AddFavItems(customerId, item._id, item.code, item.name);
+
+        if (res.status === 200) {
+          setFavoriteIds((prev) => [...prev, item._id]);
+          showPopup(res.message, "success");
+        }
+      } catch (err) {
+        console.error("Add favorite error:", err);
+      }
+    }
+  };
+
+  const returnHome = () => {
+    navigate("/home");
+  };
+
+  const smoothScrollTo = (targetY, onComplete) => {
+    if (scrollAnimFrameRef.current) {
+      window.cancelAnimationFrame(scrollAnimFrameRef.current);
+    }
+
+    const startY = window.pageYOffset || window.scrollY;
+    const distance = targetY - startY;
+    if (Math.abs(distance) < 5) {
+      window.scrollTo(0, targetY);
+      if (onComplete) onComplete();
+      return;
+    }
+
+    // Dynamic duration: 800ms - 1300ms for a gentle, luxurious glide
+    const duration = Math.min(1300, Math.max(800, Math.abs(distance) * 0.45));
+    let startTime = null;
+
+    const easeInOutCubic = (t) => {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    const step = (currentTime) => {
+      if (!startTime) startTime = currentTime;
+      const timeElapsed = currentTime - startTime;
+      const progress = Math.min(timeElapsed / duration, 1);
+      const ease = easeInOutCubic(progress);
+
+      window.scrollTo(0, startY + distance * ease);
+
+      if (progress < 1) {
+        scrollAnimFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        window.scrollTo(0, targetY);
+        scrollAnimFrameRef.current = null;
+        if (onComplete) onComplete();
+      }
+    };
+
+    scrollAnimFrameRef.current = window.requestAnimationFrame(step);
+  };
+
+  const handleCategoryClick = (categoryCode) => {
+    if (categoryCode === "All") {
+      setSelectedCategory("All");
+      isClickScrolling.current = true;
+      if (pillContainerRef.current) {
+        pillContainerRef.current.scrollTo({ left: 0, behavior: "smooth" });
+      }
+
+      smoothScrollTo(0, () => {
+        isClickScrolling.current = false;
+      });
+      return;
+    }
+
+    setSelectedCategory(categoryCode);
+    const section = document.getElementById(`cat-section-${categoryCode}`);
+    if (section) {
+      isClickScrolling.current = true;
+
+      const btn = categoryBtnRefs.current[categoryCode];
+      if (btn && pillContainerRef.current) {
+        const container = pillContainerRef.current;
+        container.scrollTo({
+          left: Math.max(0, btn.offsetLeft - container.offsetWidth / 2 + btn.offsetWidth / 2),
+          behavior: "smooth",
         });
+      }
 
-        return (
-                <>
-                        <Navbar />
+      const navCapsule = document.querySelector(".nav-sticky-capsule");
+      const capsuleHeight = navCapsule ? navCapsule.offsetHeight : 140;
+      const isMobile = window.innerWidth <= 600;
+      const stickyTop = isMobile ? 70 : 90;
+      const totalOffset = stickyTop + capsuleHeight + 15;
 
-                        {loading ? (
-                                <div className="full-height-page">
-                                        <div className="loader-wrap">{Methods.showLoader()}</div>
-                                </div>
-                        ) : error ? (
-                                <div className="full-height-page">
-                                        {Methods.showLoader()}
-                                </div>
+      let element = section;
+      let elementPosition = 0;
+      while (element) {
+        elementPosition += element.offsetTop;
+        element = element.offsetParent;
+      }
+
+      const offsetPosition = Math.max(0, elementPosition - totalOffset);
+
+      smoothScrollTo(offsetPosition, () => {
+        isClickScrolling.current = false;
+      });
+    }
+  };
+
+  const scrollToTop = () => {
+    handleCategoryClick("All");
+  };
+
+  const handleViewCart = () => {
+    if (cafeStatus?.isOpen === false) {
+      showPopup(
+        cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.",
+        "error"
+      );
+      return;
+    }
+    navigate(`/take-away/view-cart/${randomString}`);
+  };
+
+  const handleToggleFavoritesFilter = () => {
+    setShowFavoritesOnly((prev) => !prev);
+    handleCategoryClick("All");
+  };
+
+  const filteredItems = foodItems.filter((item) => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFav = !showFavoritesOnly || favoriteIds.includes(item._id);
+    return matchesSearch && matchesFav;
+  });
+
+  const displayedCategories = showFavoritesOnly
+    ? categories.filter((cat) => filteredItems.some((i) => i.categorycode === cat.code))
+    : categories;
+
+  if (loading) return (
+    <div className="full-height-page user-not-select">
+      <div className="loader-wrap">
+        {Methods.showLoader()}
+        <p style={{ color: 'var(--primary)', marginTop: '20px', fontWeight: '800', letterSpacing: '1px' }}>EXPLORING FLAVORS</p>
+      </div>
+    </div>
+  );
+
+  if (error) return (
+    <div className="full-height-page user-not-select">
+      <div className="no-results-v3">
+        <span className="material-symbols-outlined" style={{ color: '#ff4757' }}>cloud_off</span>
+        <h2>{error}</h2>
+        <button className="main-btn mt-20" onClick={returnHome}>Return Home</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="viewmenu-wrapper user-not-select">
+      <Navbar />
+      {Methods.renderPopup(popup, () => Methods.hidePopup(setPopup, popupTimer))}
+
+      <header className="menu-minimal-header" data-aos="fade-down">
+        <h1>Order Menu</h1>
+      </header>
+
+      {Methods.renderClosedBanner(cafeStatus)}
+
+      <div className="nav-sticky-capsule">
+        <div className="search-filter-row" data-aos="fade-up">
+          <div className="search-field-modern">
+            <span className="material-symbols-outlined">search</span>
+            <input
+              type="text"
+              placeholder="What are you craving?"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <label className={`fav-filter-check ${showFavoritesOnly ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={showFavoritesOnly}
+              onChange={handleToggleFavoritesFilter}
+            />
+            <span className="fav-check-box" aria-hidden="true">
+              <span className="material-symbols-outlined">check</span>
+            </span>
+            <span className="fav-check-label">Favourites</span>
+            {/* <span className="fav-check-count">({favoriteIds.length})</span> */}
+          </label>
+        </div>
+
+        <div className="category-scroll-pill" ref={pillContainerRef} data-aos="fade-up" data-aos-delay="100">
+          <button
+            ref={(el) => (categoryBtnRefs.current["All"] = el)}
+            className={`cat-item-btn ${selectedCategory === "All" ? "active" : ""}`}
+            onClick={() => handleCategoryClick("All")}
+          >All</button>
+          {displayedCategories.map(cat => (
+            <button
+              key={cat.code}
+              ref={(el) => (categoryBtnRefs.current[cat.code] = el)}
+              className={`cat-item-btn ${selectedCategory === cat.code ? "active" : ""}`}
+              onClick={() => handleCategoryClick(cat.code)}
+            >{cat.name}</button>
+          ))}
+        </div>
+      </div>
+
+      <main className="menu-main-container">
+        {categories.map((cat) => {
+          const items = filteredItems.filter(i => i.categorycode === cat.code);
+          if (items.length === 0) return null;
+
+          return (
+            <div key={cat._id} id={`cat-section-${cat.code}`} className="cat-section">
+              <h2 className="cat-title-glow main-color" data-aos="fade-up">
+                <span className="material-symbols-outlined fs-40">award_meal</span>
+                {cat.name}
+              </h2>
+              <div className="food-glow-grid ">
+                {items.map((item, idx) => (
+                  <div className="food-card-v3" key={item._id} data-aos="zoom-in" data-aos-delay={idx * 50}>
+                    <div className="card-v3-img">
+                      <img src={item.url} alt={item.name} />
+                      <button
+                        className={`fav-btn-float ${favoriteIds.includes(item._id) ? 'active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleFavorite(item);
+                        }}
+                      >
+                        <span className="material-symbols-outlined">
+                          {favoriteIds.includes(item._id) ? 'favorite' : 'favorite_border'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="card-v3-info">
+                      <div className="food-info-top">
+                        <h4>{item.name}</h4>
+                        <span className="food-v3-price">₹{parseFloat(item.price).toFixed(2)}</span>
+                      </div>
+                      <p className="food-v3-desc">{item.description || "Indulge in our carefully prepared dish, featuring fresh ingredients and signature seasonings."}</p>
+
+                      <div className="card-v3-actions">
+                        {(addedItems || []).some((i) => i.foodid === item._id) ? (
+                          <div className={`item-added-pill ${animatingItemId === item._id ? "pop-anim" : ""}`}>
+                            <span className="material-symbols-outlined">check_circle</span>
+                            Added
+                          </div>
+                        ) : cafeStatus?.isOpen === false ? (
+                          <button
+                            type="button"
+                            className="info-btn-v3 order-closed-btn"
+                            disabled
+                          >
+                            <span className="material-symbols-outlined">schedule</span>
+                            Closed
+                          </button>
                         ) : (
-                                <div className="viewmenu-container">
-                                        <header className="menu-header">
-                                                <h2 className="menu-header-h2">Start Your Order</h2>
-                                                <p className="menu-header-p">
-                                                        Choose from our freshly prepared menu items and add to your cart.
-                                                </p>
-                                        </header>
-
-                                        <div className="menu-content">
-                                                <nav className="category-list">
-                                                        <button
-                                                                className={`main-btn plr-30 user-not-select ${selectedCategory === "All" ? "active" : ""}`}
-                                                                onClick={() => setSelectedCategory("All")}
-                                                        >
-                                                                All
-                                                        </button>
-                                                        {categories.map((cat) => (
-                                                                <button
-                                                                        key={cat.code}
-                                                                        className={`main-btn ml-20 plr-20 user-not-select ${selectedCategory === cat.code ? "active" : ""}`}
-                                                                        onClick={() => setSelectedCategory(cat.code)}
-                                                                >
-                                                                        {cat.name}
-                                                                </button>
-                                                        ))}
-                                                </nav>
-
-                                                <div className="search-container">
-                                                        <span className="material-symbols-outlined search-icon">
-                                                                search
-                                                        </span>
-                                                        <input
-                                                                type="text"
-                                                                placeholder="Search for a dish..."
-                                                                value={searchQuery}
-                                                                onChange={(e) => setSearchQuery(e.target.value)}
-                                                                className="search-input"
-                                                                maxLength={50}
-                                                        />
-                                                        {searchQuery && (
-                                                                <span
-                                                                        className="material-symbols-outlined search-close-icon"
-                                                                        onClick={() => setSearchQuery("")}
-                                                                >
-                                                                        close
-                                                                </span>
-                                                        )}
-                                                </div>
-
-                                                <section className="menu-section">
-                                                        {categories
-                                                                .filter(
-                                                                        (cat) =>
-                                                                                selectedCategory === "All" ||
-                                                                                cat.code === selectedCategory
-                                                                )
-                                                                .map((cat) => {
-                                                                        const itemsInCategory = filteredItems.filter(
-                                                                                (item) => item.categorycode === cat.code
-                                                                        );
-
-                                                                        if (!itemsInCategory.length) return null;
-
-                                                                        return (
-                                                                                <div
-                                                                                        key={cat._id}
-                                                                                        className="category-section"
-                                                                                        data-aos="fade-up"
-                                                                                >
-                                                                                        <h3 className="category-heading">{cat.name}</h3>
-
-                                                                                        <div className="menu-grid">
-                                                                                                {itemsInCategory.map((item) => (
-                                                                                                        <div
-                                                                                                                className="menu-card-wrapper"
-                                                                                                                key={item._id}
-                                                                                                        >
-                                                                                                                <div
-                                                                                                                        className="menu-card"
-                                                                                                                        data-aos="zoom-in"
-                                                                                                                        data-aos-delay="200"
-                                                                                                                >
-                                                                                                                        <div className="card-image-wrapper">
-                                                                                                                                <img
-                                                                                                                                        src={item.url}
-                                                                                                                                        alt={item.name}
-                                                                                                                                        className="card-image"
-                                                                                                                                />
-                                                                                                                                <button
-                                                                                                                                        className={`fav-button-overlay ${favoriteIds.includes(item._id)
-                                                                                                                                                ? "active"
-                                                                                                                                                : ""
-                                                                                                                                                }`}
-                                                                                                                                        onClick={() =>
-                                                                                                                                                handleToggleFavorite(item)
-                                                                                                                                        }
-                                                                                                                                >
-                                                                                                                                        <span className="material-symbols-outlined">
-                                                                                                                                                favorite
-                                                                                                                                        </span>
-                                                                                                                                </button>
-                                                                                                                        </div>
-
-                                                                                                                        <div className="card-content">
-                                                                                                                                <div className="add-to-cartbtn">
-                                                                                                                                        <h4 className="card-title">{item.name}</h4>
-                                                                                                                                       {/*  {Methods.tooltip(
-                                                                                                                                                item.description,
-                                                                                                                                                <span className="material-symbols-outlined white ml-5" style={{ zIndex: "100" }}>info</span>
-                                                                                                                                        )} */}
-                                                                                                                                </div> <br />
-                                                                                                                                <span className="card-price">
-                                                                                                                                        ₹{parseFloat(item.price).toFixed(2)}
-                                                                                                                                </span>
-                                                                                                                                <br />
-
-                                                                                                                                {(addedItems || []).some(
-                                                                                                                                        (i) => i.foodid === item._id
-                                                                                                                                ) ? (
-                                                                                                                                        <button className="main-btn mt-20 user-not-select" disabled>
-                                                                                                                                                Item Added
-                                                                                                                                        </button>
-                                                                                                                                ) : (
-                                                                                                                                        <button
-                                                                                                                                                className="main-btn fs-15 mt-20 add-to-cartbtn user-not-select"
-                                                                                                                                                onClick={() => addToCart(item)}
-                                                                                                                                        >
-                                                                                                                                                <span className="material-symbols-outlined">add</span>
-                                                                                                                                                <span style={{ marginTop: "2.5px" }}>Add to Cart</span>
-                                                                                                                                        </button>
-                                                                                                                                )}
-                                                                                                                        </div>
-                                                                                                                </div>
-                                                                                                        </div>
-                                                                                                ))}
-                                                                                        </div>
-                                                                                </div>
-                                                                        );
-                                                                })}
-
-                                                        {filteredItems.length === 0 && (
-                                                                <>
-                                                                        <p
-                                                                                style={{
-                                                                                        textAlign: "center",
-                                                                                        marginTop: "2rem",
-                                                                                        fontSize: "30px",
-                                                                                        color: "red",
-                                                                                }}
-                                                                        >
-                                                                                No items found!
-                                                                        </p>
-                                                                        <button
-                                                                                type="button"
-                                                                                className="main-btn"
-                                                                                onClick={() => setSearchQuery("")}
-                                                                        >
-                                                                                Clear Search
-                                                                        </button>
-                                                                </>
-                                                        )}
-                                                </section>
-                                        </div>
-
-                                        <div className="order-view-cart-container user-not-select">
-                                                <button className="main-btn add-to-cartbtn blur-5 plr-30 ptb-15" onClick={handleViewCart}>
-                                                        <span className="material-symbols-outlined fs-20">shopping_cart</span>
-                                                        View Cart{addedItems && addedItems.length > 0 ? ` (${addedItems.reduce((acc, it) => acc + (it.quantity || 1), 0)})` : ""}
-                                                </button>
-                                        </div>
-                                </div>
+                          <button
+                            className={`info-btn-v3 ${animatingItemId === item._id ? "pop-anim" : ""}`}
+                            onClick={() => addToCartWithAnim(item)}
+                          >
+                            <span className="material-symbols-outlined">add_shopping_cart</span>
+                            Add to Cart
+                          </button>
                         )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
 
-                        {Methods.renderPopup(popup, () =>
-                                Methods.hidePopup(setPopup, popupTimer)
-                        )}
-                </>
-        );
+        {filteredItems.length === 0 && (
+          <div className="no-results-v3">
+            <span className="material-symbols-outlined">
+              {showFavoritesOnly ? "favorite_border" : "restaurant_menu"}
+            </span>
+            <h2>
+              {showFavoritesOnly
+                ? searchQuery.trim()
+                  ? "No favourite items match your search."
+                  : "You haven't added any favourite items yet."
+                : "We couldn't find anything matching your search."}
+            </h2>
+            <button
+              className="main-btn mt-20"
+              onClick={() => {
+                setSearchQuery("");
+                setShowFavoritesOnly(false);
+                handleCategoryClick("All");
+              }}
+            >
+              {showFavoritesOnly ? "Show All Items" : "Reset Selection"}
+            </button>
+          </div>
+        )}
+      </main>
+
+      <div className="view-cart-fab" data-aos="fade-up">
+        <button
+          className={`main-btn ${cafeStatus?.isOpen === false ? "order-closed-btn" : ""}`}
+          onClick={handleViewCart}
+          disabled={cafeStatus?.isOpen === false}
+        >
+          <span className="material-symbols-outlined">shopping_cart_checkout</span>
+          <span className="fab-text">View Cart{addedItems && addedItems.length > 0 ? ` (${addedItems.reduce((acc, it) => acc + (it.quantity || 1), 0)})` : ""}</span>
+        </button>
+      </div>
+
+      <button
+        className={`scroll-top-btn ${showScrollTop ? 'visible' : ''}`}
+        onClick={scrollToTop}
+        aria-label="Scroll to top"
+      >
+        <span className="material-symbols-outlined">keyboard_arrow_up</span>
+      </button>
+    </div>
+  );
 }

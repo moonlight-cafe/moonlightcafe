@@ -355,6 +355,8 @@ const OrderHistory = () => {
                                                                                                 <span className="currency-symbol">₹</span>
                                                                                                 <input
                                                                                                         type="text"
+                                                                                                        inputMode="numeric"
+                                                                                                        pattern="[0-9]*"
                                                                                                         value={customTip}
                                                                                                         onChange={(e) => setCustomTip(e.target.value.replace(/\D/g, ""))}
                                                                                                         placeholder="Amount"
