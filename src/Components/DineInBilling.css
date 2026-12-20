@@ -930,8 +930,10 @@
         }
 
         .billing-action-buttons .main-btn {
+                flex: none;
                 width: 100% !important;
                 height: 48px;
+                min-height: 48px;
         }
 }
 
@@ -1079,6 +1081,7 @@
 
         .billing-action-buttons .main-btn {
                 height: 46px;
+                min-height: 46px;
                 font-size: 0.9rem;
         }
 }
@@ -1141,6 +1144,7 @@
 
         .billing-action-buttons .main-btn {
                 height: 44px;
+                min-height: 44px;
                 font-size: 0.85rem;
         }
 }

@@ -17,6 +17,7 @@ export default function UserOrderMenu() {
   const [foodItems, setFoodItems] = useState([]);
   const [addedItems, setAddedItems] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,6 +25,7 @@ export default function UserOrderMenu() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [animatingItemId, setAnimatingItemId] = useState(null);
   const [tableFreedModal, setTableFreedModal] = useState(false);
+  const [cafeStatus, setCafeStatus] = useState(null);
   const popupTimer = useRef(null);
   const navigate = useNavigate();
 
@@ -94,7 +96,8 @@ export default function UserOrderMenu() {
         foodItems.some(
           (item) =>
             item.categorycode === cat.code &&
-            item.name.toLowerCase().includes(searchQuery.toLowerCase())
+            item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+            (!showFavoritesOnly || favoriteIds.includes(item._id))
         )
       );
 
@@ -142,7 +145,7 @@ export default function UserOrderMenu() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [categories, foodItems, searchQuery, selectedCategory]);
+  }, [categories, foodItems, searchQuery, selectedCategory, showFavoritesOnly, favoriteIds]);
 
   useEffect(() => {
     AOS.init({ duration: 800, once: true });
@@ -159,11 +162,16 @@ export default function UserOrderMenu() {
 
     const fetchData = async () => {
       try {
-        const [catRes, foodRes, tablesRes] = await Promise.all([
+        const [catRes, foodRes, tablesRes, settingsRes] = await Promise.all([
           BackendApis.FetchCategories(),
           BackendApis.FetchFoodItems(),
-          BackendApis.FreeTables()
+          BackendApis.FreeTables(),
+          BackendApis.GetSettings().catch(() => null),
         ]);
+
+        if (settingsRes?.status === 200 && settingsRes?.data?.cafeStatus) {
+          setCafeStatus(settingsRes.data.cafeStatus);
+        }
 
         // Check if our table was freed by admin
         const allTables = tablesRes.data || [];
@@ -221,6 +229,10 @@ export default function UserOrderMenu() {
   }, [navigate]);
 
   const addToCartWithAnim = (item) => {
+    if (cafeStatus && cafeStatus.isOpen === false) {
+      showPopup(cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.", "warning");
+      return;
+    }
     addToCart(item);
     setAnimatingItemId(item._id);
     setTimeout(() => setAnimatingItemId(null), 600);
@@ -400,6 +412,13 @@ export default function UserOrderMenu() {
   };
 
   const handleViewCart = () => {
+    if (cafeStatus?.isOpen === false) {
+      showPopup(
+        cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.",
+        "error"
+      );
+      return;
+    }
     const selectedTable = Methods.getCookie("selectedTable");
     const tableNo = selectedTable.redirecturl || selectedTable.id || "";
     if (!tableNo) {
@@ -408,9 +427,20 @@ export default function UserOrderMenu() {
     navigate(`/view-cart/${tableNo}`);
   };
 
+  const handleToggleFavoritesFilter = () => {
+    setShowFavoritesOnly((prev) => !prev);
+    handleCategoryClick("All");
+  };
+
   const filteredItems = foodItems.filter((item) => {
-    return item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFav = !showFavoritesOnly || favoriteIds.includes(item._id);
+    return matchesSearch && matchesFav;
   });
+
+  const displayedCategories = showFavoritesOnly
+    ? categories.filter((cat) => filteredItems.some((i) => i.categorycode === cat.code))
+    : categories;
 
   if (loading) return (
     <div className="full-height-page user-not-select">
@@ -440,15 +470,31 @@ export default function UserOrderMenu() {
         <h1>Order Menu</h1>
       </header>
 
+      {Methods.renderClosedBanner(cafeStatus)}
+
       <div className="nav-sticky-capsule">
-        <div className="search-field-modern" data-aos="fade-up">
-          <span className="material-symbols-outlined">search</span>
-          <input
-            type="text"
-            placeholder="What are you craving?"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="search-filter-row" data-aos="fade-up">
+          <div className="search-field-modern">
+            <span className="material-symbols-outlined">search</span>
+            <input
+              type="text"
+              placeholder="What are you craving?"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <label className={`fav-filter-check ${showFavoritesOnly ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={showFavoritesOnly}
+              onChange={handleToggleFavoritesFilter}
+            />
+            <span className="fav-check-box" aria-hidden="true">
+              <span className="material-symbols-outlined">check</span>
+            </span>
+            <span className="fav-check-label">Favourites</span>
+            {/* <span className="fav-check-count">({favoriteIds.length})</span> */}
+          </label>
         </div>
 
         <div className="category-scroll-pill" ref={pillContainerRef} data-aos="fade-up" data-aos-delay="100">
@@ -457,7 +503,7 @@ export default function UserOrderMenu() {
             className={`cat-item-btn ${selectedCategory === "All" ? "active" : ""}`}
             onClick={() => handleCategoryClick("All")}
           >All</button>
-          {categories.map(cat => (
+          {displayedCategories.map(cat => (
             <button
               key={cat.code}
               ref={(el) => (categoryBtnRefs.current[cat.code] = el)}
@@ -510,6 +556,15 @@ export default function UserOrderMenu() {
                             <span className="material-symbols-outlined">check_circle</span>
                             Added
                           </div>
+                        ) : cafeStatus?.isOpen === false ? (
+                          <button
+                            type="button"
+                            className="info-btn-v3 order-closed-btn"
+                            disabled
+                          >
+                            <span className="material-symbols-outlined">schedule</span>
+                            Closed
+                          </button>
                         ) : (
                           <button
                             className={`info-btn-v3 ${animatingItemId === item._id ? "pop-anim" : ""}`}
@@ -530,15 +585,36 @@ export default function UserOrderMenu() {
 
         {filteredItems.length === 0 && (
           <div className="no-results-v3">
-            <span className="material-symbols-outlined">restaurant_menu</span>
-            <h2>We couldn't find anything matching your search.</h2>
-            <button className="main-btn mt-20" onClick={() => { setSearchQuery(""); handleCategoryClick("All"); }}>Reset Selection</button>
+            <span className="material-symbols-outlined">
+              {showFavoritesOnly ? "favorite_border" : "restaurant_menu"}
+            </span>
+            <h2>
+              {showFavoritesOnly
+                ? searchQuery.trim()
+                  ? "No favourite items match your search."
+                  : "You haven't added any favourite items yet."
+                : "We couldn't find anything matching your search."}
+            </h2>
+            <button
+              className="main-btn mt-20"
+              onClick={() => {
+                setSearchQuery("");
+                setShowFavoritesOnly(false);
+                handleCategoryClick("All");
+              }}
+            >
+              {showFavoritesOnly ? "Show All Items" : "Reset Selection"}
+            </button>
           </div>
         )}
       </main>
 
       <div className="view-cart-fab" data-aos="fade-up">
-        <button className="main-btn" onClick={handleViewCart}>
+        <button
+          className={`main-btn ${cafeStatus?.isOpen === false ? "order-closed-btn" : ""}`}
+          onClick={handleViewCart}
+          disabled={cafeStatus?.isOpen === false}
+        >
           <span className="material-symbols-outlined">shopping_cart_checkout</span>
           <span className="fab-text">View Cart{addedItems && addedItems.length > 0 ? ` (${addedItems.reduce((acc, it) => acc + (it.quantity || 1), 0)})` : ""}</span>
         </button>

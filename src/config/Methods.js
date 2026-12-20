@@ -525,7 +525,7 @@ class Methods {
 
         showPopup(setPopup, popupTimerRef, message, type = "error", duration = 5000) {
                 const uniqueKey = Date.now();
-                setPopup({ message, type, visible: true, key: uniqueKey });
+                setPopup({ message, type, visible: true, key: uniqueKey, duration });
 
                 if (popupTimerRef?.current) {
                         clearTimeout(popupTimerRef.current);
@@ -544,33 +544,82 @@ class Methods {
                 setPopup((prev) => ({ ...prev, visible: false }));
         }
 
+        renderClosedBanner(cafeStatus) {
+                if (!cafeStatus || cafeStatus.isOpen !== false) return null;
+                const reason = cafeStatus.reason || "hours";
+                let icon = "schedule";
+                let heading = "Cafe is Currently Closed";
+                if (reason === "break") {
+                        icon = "coffee";
+                        heading = cafeStatus.activeBreak?.label
+                                ? `On ${cafeStatus.activeBreak.label}`
+                                : "Cafe is on a Break";
+                } else if (reason === "day") {
+                        icon = "event_busy";
+                        heading = "Cafe is Closed Today";
+                }
+                return (
+                        <div className="cafe-closed-banner user-not-select" role="status">
+                                <div className="cafe-closed-icon-wrap">
+                                        <span className="material-symbols-outlined">{icon}</span>
+                                </div>
+                                <div className="cafe-closed-copy">
+                                        <strong>{heading}</strong>
+                                        <span>
+                                                {cafeStatus.message ||
+                                                        "Ordering is currently paused. You can still browse the menu and view your order history."}
+                                        </span>
+                                </div>
+                                {cafeStatus.hoursText && (
+                                        <span className="cafe-closed-hours-pill">
+                                                {cafeStatus.hoursText}
+                                        </span>
+                                )}
+                        </div>
+                );
+        }
+
         renderPopup(popup, onClose) {
-                const getIcon = () => {
-                        switch (popup.type) {
+                const popupType = popup?.type || "info";
+
+                const getMeta = () => {
+                        switch (popupType) {
                                 case "success":
-                                        return "check_circle";
+                                        return { icon: "check_circle", title: "Success" };
                                 case "error":
-                                        return "error";
+                                        return { icon: "error", title: "Error" };
+                                case "warning":
+                                        return { icon: "warning", title: "Warning" };
                                 case "info":
-                                        return "info";
+                                        return { icon: "info", title: "Info" };
                                 default:
-                                        return "notifications";
+                                        return { icon: "notifications", title: "Notice" };
                         }
                 };
 
+                const { icon, title } = getMeta();
+                const durationMs = popup?.duration || 5000;
+
                 return popup.visible ? (
-                        <div className={`user-not-select popup ${popup.type || "info"}`} key={popup.key}>
+                        <div
+                                className={`user-not-select popup ${popupType}`}
+                                key={popup.key}
+                                style={{ "--popup-duration": `${durationMs}ms` }}
+                                role="status"
+                                aria-live="polite"
+                        >
                                 <div className="popup-icon-badge">
                                         <span className="material-symbols-outlined popup-icon">
-                                                {getIcon()}
+                                                {icon}
                                         </span>
                                 </div>
                                 <div className="popup-message-wrap">
+                                        <span className="popup-title">{title}</span>
                                         <p className="popup-message">{popup.message}</p>
                                 </div>
                                 <button
                                         type="button"
-                                        className="popup-close-btn close-icon"
+                                        className="popup-close-btn"
                                         onClick={onClose}
                                         aria-label="Close notification"
                                 >

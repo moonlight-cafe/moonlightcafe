@@ -1,46 +1,48 @@
 /* ============================================================
-   PREMIUM GLASSMORPHIC TOAST POPUP (SWIPE RIGHT TO DISMISS)
+   MOONLIGHT CAFE — PREMIUM GLASSMORPHIC TOAST NOTIFICATION
    ============================================================ */
 
 .popup {
         position: fixed;
-        top: 24px;
+        top: 96px;
         right: 24px;
         width: auto;
-        min-width: 280px;
-        max-width: 440px;
-        padding: 14px 22px 16px 20px;
-        border-radius: 14px;
+        min-width: 300px;
+        max-width: 420px;
+        padding: 13px 14px 16px 14px;
+        border-radius: 18px;
         display: flex;
         align-items: center;
-        color: #ffffff;
+        gap: 12px;
+        color: #f5f7f6;
         font-family: inherit;
         z-index: 2147483647 !important;
 
-        background: rgba(18, 16, 26, 0.94);
-        backdrop-filter: blur(24px) saturate(180%);
-        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        background: linear-gradient(135deg, rgba(13, 21, 19, 0.94) 0%, rgba(10, 14, 13, 0.96) 100%);
+        backdrop-filter: blur(24px) saturate(165%);
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
 
         border: 1px solid rgba(255, 255, 255, 0.12);
         box-shadow:
-                0 20px 45px rgba(0, 0, 0, 0.65),
-                0 4px 12px rgba(0, 0, 0, 0.35);
+                0 22px 48px rgba(0, 0, 0, 0.62),
+                0 4px 14px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
         overflow: hidden;
         box-sizing: border-box;
 
         animation: popupSpringIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-        cursor: grab;
         user-select: none;
         -webkit-user-select: none;
-        touch-action: none;
-        transition: box-shadow 0.25s ease;
+        transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .popup:hover {
+        transform: translateY(-2px);
         box-shadow:
-                0 24px 50px rgba(0, 0, 0, 0.75),
-                0 6px 16px rgba(0, 0, 0, 0.45);
+                0 26px 56px rgba(0, 0, 0, 0.7),
+                0 6px 18px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .popup:active,
@@ -50,60 +52,190 @@
 }
 
 .popup.popup-dismissing {
-        animation: none !important;
+        animation: popupSpringOut 0.25s ease forwards !important;
 }
 
-/* Success Type */
+/* Subtle top ambient sheen */
+.popup::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.07), transparent 55%);
+}
+
+/* Type Variants */
 .popup.success {
-        border-left: 4px solid var(--theme-color);
-        border-color: rgba(var(--theme-color-rgb, 155, 89, 182), 0.35);
-        border-left-color: var(--theme-color);
+        border-color: rgba(71, 217, 168, 0.38);
         box-shadow:
-                0 20px 45px rgba(0, 0, 0, 0.65),
-                0 0 25px rgba(var(--theme-color-rgb, 155, 89, 182), 0.25);
+                0 22px 48px rgba(0, 0, 0, 0.62),
+                0 0 28px rgba(71, 217, 168, 0.18),
+                inset 0 1px 0 rgba(71, 217, 168, 0.12);
 }
 
-/* Error Type */
 .popup.error {
-        border-left: 4px solid #ef5350;
-        border-color: rgba(239, 83, 80, 0.35);
-        border-left-color: #ef5350;
+        border-color: rgba(255, 91, 105, 0.42);
         box-shadow:
-                0 20px 45px rgba(0, 0, 0, 0.65),
-                0 0 25px rgba(239, 83, 80, 0.25);
+                0 22px 48px rgba(0, 0, 0, 0.62),
+                0 0 28px rgba(255, 91, 105, 0.18),
+                inset 0 1px 0 rgba(255, 91, 105, 0.12);
 }
 
-/* Info Type */
-.popup.info {
-        border-left: 4px solid #ffc107;
-        border-color: rgba(255, 193, 7, 0.35);
-        border-left-color: #ffc107;
+.popup.warning {
+        border-color: rgba(251, 191, 36, 0.42);
         box-shadow:
-                0 20px 45px rgba(0, 0, 0, 0.65),
-                0 0 25px rgba(255, 193, 7, 0.25);
+                0 22px 48px rgba(0, 0, 0, 0.62),
+                0 0 28px rgba(251, 191, 36, 0.18),
+                inset 0 1px 0 rgba(251, 191, 36, 0.12);
+}
+
+.popup.info {
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow:
+                0 22px 48px rgba(0, 0, 0, 0.62),
+                0 0 28px rgba(56, 189, 248, 0.18),
+                inset 0 1px 0 rgba(56, 189, 248, 0.12);
+}
+
+/* Icon Badge */
+.popup-icon-badge {
+        position: relative;
+        z-index: 1;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        flex-shrink: 0;
+}
+
+.popup-icon {
+        font-size: 21px !important;
+        line-height: 1;
+        font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.popup.success .popup-icon-badge {
+        background: rgba(71, 217, 168, 0.14);
+        border-color: rgba(71, 217, 168, 0.34);
+        color: #47d9a8;
+        box-shadow: 0 0 16px rgba(71, 217, 168, 0.22);
+}
+
+.popup.error .popup-icon-badge {
+        background: rgba(255, 91, 105, 0.14);
+        border-color: rgba(255, 91, 105, 0.36);
+        color: #ff5b69;
+        box-shadow: 0 0 16px rgba(255, 91, 105, 0.22);
+}
+
+.popup.warning .popup-icon-badge {
+        background: rgba(251, 191, 36, 0.14);
+        border-color: rgba(251, 191, 36, 0.36);
+        color: #fbbf24;
+        box-shadow: 0 0 16px rgba(251, 191, 36, 0.22);
+}
+
+.popup.info .popup-icon-badge {
+        background: rgba(56, 189, 248, 0.14);
+        border-color: rgba(56, 189, 248, 0.36);
+        color: #38bdf8;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
 }
 
 /* Message Content */
 .popup-message-wrap {
+        position: relative;
+        z-index: 1;
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
+        text-align: left;
+        gap: 2px;
         pointer-events: none;
+}
+
+.popup-title {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        line-height: 1.2;
+}
+
+.popup.success .popup-title {
+        color: #47d9a8;
+}
+
+.popup.error .popup-title {
+        color: #ff6b78;
+}
+
+.popup.warning .popup-title {
+        color: #fbbf24;
+}
+
+.popup.info .popup-title {
+        color: #38bdf8;
 }
 
 .popup-message {
         margin: 0;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 500;
-        line-height: 1.45;
-        color: rgba(255, 255, 255, 0.95);
-        letter-spacing: 0.2px;
+        line-height: 1.42;
+        color: rgba(255, 255, 255, 0.92);
+        letter-spacing: 0.15px;
         word-break: break-word;
         pointer-events: none;
         user-select: none;
         -webkit-user-select: none;
+}
+
+/* Close Button */
+.popup-close-btn {
+        position: relative;
+        z-index: 2;
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(255, 255, 255, 0.7);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+        flex-shrink: 0;
+        outline: none;
+        appearance: none;
+        -webkit-appearance: none;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.popup-close-btn .material-symbols-outlined {
+        font-size: 16px !important;
+        line-height: 1;
+}
+
+.popup-close-btn:hover {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+        transform: rotate(90deg);
+}
+
+.popup-close-btn:active {
+        transform: scale(0.92) rotate(90deg);
 }
 
 .popup.popup-paused .popup-progress,
@@ -118,9 +250,9 @@
         left: 0;
         height: 3px;
         width: 100%;
-        background: rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.35);
         transform-origin: left;
-        animation: popupProgressBar 5s linear forwards;
+        animation: popupProgressBar var(--popup-duration, 5s) linear forwards;
         pointer-events: none;
 }
 
@@ -129,15 +261,19 @@
 }
 
 .popup.success .popup-progress {
-        background: linear-gradient(90deg, var(--theme-color), rgba(var(--theme-color-rgb, 155, 89, 182), 0.5));
+        background: linear-gradient(90deg, #47d9a8, rgba(71, 217, 168, 0.45));
 }
 
 .popup.error .popup-progress {
-        background: linear-gradient(90deg, #ef5350, rgba(239, 83, 80, 0.5));
+        background: linear-gradient(90deg, #ff5b69, rgba(255, 91, 105, 0.45));
+}
+
+.popup.warning .popup-progress {
+        background: linear-gradient(90deg, #fbbf24, rgba(251, 191, 36, 0.45));
 }
 
 .popup.info .popup-progress {
-        background: linear-gradient(90deg, #ffc107, rgba(255, 193, 7, 0.5));
+        background: linear-gradient(90deg, #38bdf8, rgba(56, 189, 248, 0.45));
 }
 
 @keyframes popupProgressBar {
@@ -153,15 +289,11 @@
 @keyframes popupSpringIn {
         0% {
                 opacity: 0;
-                transform: translate3d(50px, -15px, 0) scale(0.92);
+                transform: translate3d(42px, -12px, 0) scale(0.94);
         }
-        60% {
+        65% {
                 opacity: 1;
-                transform: translate3d(-6px, 2px, 0) scale(1.02);
-        }
-        80% {
-                opacity: 1;
-                transform: translate3d(2px, 0, 0) scale(0.99);
+                transform: translate3d(-4px, 0, 0) scale(1.015);
         }
         100% {
                 opacity: 1;
@@ -177,7 +309,35 @@
         }
         100% {
                 opacity: 0;
-                transform: translate3d(40px, -10px, 0) scale(0.9);
+                transform: translate3d(42px, -10px, 0) scale(0.92);
+        }
+}
+
+@media (max-width: 600px) {
+        .popup {
+                top: 76px;
+                left: 12px;
+                right: 12px;
+                min-width: 0;
+                max-width: none;
+                padding: 12px 12px 15px 12px;
+                border-radius: 16px;
+                gap: 10px;
+        }
+
+        .popup-icon-badge {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                border-radius: 10px;
+        }
+
+        .popup-icon {
+                font-size: 19px !important;
+        }
+
+        .popup-message {
+                font-size: 13px;
         }
 }
 
@@ -276,5 +436,97 @@
         .notfound-image {
                 max-width: 200px;
                 max-height: 140px;
+        }
+}
+
+/* ============================================================
+   CAFE CLOSED NOTICE BANNER (WORKING HOURS / MANUAL OVERRIDE)
+   ============================================================ */
+.cafe-closed-banner {
+        max-width: 1120px;
+        width: calc(100% - 32px);
+        margin: 0 auto 20px;
+        padding: 14px 18px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(20, 14, 16, 0.88) 100%);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        box-sizing: border-box;
+        text-align: left;
+}
+
+.cafe-closed-icon-wrap {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 12px;
+        background: rgba(248, 113, 113, 0.18);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        color: #f87171;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+}
+
+.cafe-closed-icon-wrap .material-symbols-outlined {
+        font-size: 22px !important;
+}
+
+.cafe-closed-copy {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+}
+
+.cafe-closed-copy strong {
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: #fca5a5;
+        letter-spacing: 0.2px;
+}
+
+.cafe-closed-copy span {
+        font-size: 0.84rem;
+        color: rgba(255, 255, 255, 0.8);
+        line-height: 1.4;
+}
+
+.cafe-closed-hours-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(248, 113, 113, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fecaca;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+}
+
+.order-closed-btn,
+.info-btn-v3:disabled,
+.place-order-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed !important;
+}
+
+@media (max-width: 640px) {
+        .cafe-closed-banner {
+                width: calc(100% - 20px);
+                padding: 12px 14px;
+                gap: 10px;
+                flex-wrap: wrap;
+        }
+
+        .cafe-closed-hours-pill {
+                margin-left: 50px;
         }
 }

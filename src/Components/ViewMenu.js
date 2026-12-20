@@ -16,7 +16,9 @@ export default function ViewMenu() {
   const [foodItems, setFoodItems] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [cafeStatus, setCafeStatus] = useState(null);
   const [favoriteIds, setFavoriteIds] = useState([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [popup, setPopup] = useState({ message: "", type: "", visible: false });
   const [showScrollTop, setShowScrollTop] = useState(false);
   const popupTimer = useRef(null);
@@ -53,15 +55,20 @@ export default function ViewMenu() {
     AOS.init({ duration: 800, once: true });
     const fetchData = async () => {
       try {
-        const [catRes, foodRes] = await Promise.all([
+        const [catRes, foodRes, settingsRes] = await Promise.all([
           BackendApis.FetchCategories(),
           BackendApis.FetchFoodItems(),
+          BackendApis.GetSettings().catch(() => null),
         ]);
+
+        if (settingsRes?.status === 200 && settingsRes?.data?.cafeStatus) {
+          setCafeStatus(settingsRes.data.cafeStatus);
+        }
 
         if (customerdata?.status === 200) {
           const favRes = await BackendApis.FetchFavItems(customerdata.data._id);
-          if (favRes?.data?.status === 200) {
-            setFavoriteIds(favRes.data.data.map((fav) => fav._id));
+          if (favRes && favRes.status === 200) {
+            setFavoriteIds((favRes.data || []).map((fav) => fav._id));
           }
         }
         setCategories(catRes.data || []);
@@ -111,7 +118,8 @@ export default function ViewMenu() {
         foodItems.some(
           (item) =>
             item.categorycode === cat.code &&
-            item.name.toLowerCase().includes(searchQuery.toLowerCase())
+            item.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+            (!showFavoritesOnly || favoriteIds.includes(item._id))
         )
       );
 
@@ -159,7 +167,7 @@ export default function ViewMenu() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [categories, foodItems, searchQuery, selectedCategory]);
+  }, [categories, foodItems, searchQuery, selectedCategory, showFavoritesOnly, favoriteIds]);
 
   const smoothScrollTo = (targetY, onComplete) => {
     if (scrollAnimFrameRef.current) {
@@ -278,9 +286,25 @@ export default function ViewMenu() {
     handleCategoryClick("All");
   };
 
+  const handleToggleFavoritesFilter = () => {
+    if (customerdata?.status !== 200) {
+      localStorage.setItem("redirectAfterLogin", window.location.pathname);
+      navigate("/login");
+      return;
+    }
+    setShowFavoritesOnly((prev) => !prev);
+    handleCategoryClick("All");
+  };
+
   const filteredItems = foodItems.filter(item => {
-    return item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFav = !showFavoritesOnly || favoriteIds.includes(item._id);
+    return matchesSearch && matchesFav;
   });
+
+  const displayedCategories = showFavoritesOnly
+    ? categories.filter(cat => filteredItems.some(i => i.categorycode === cat.code))
+    : categories;
 
   if (loading) return (
     <div className="full-height-page user-not-select">
@@ -300,15 +324,33 @@ export default function ViewMenu() {
         <h1>Our Menu</h1>
       </header>
 
+      {Methods.renderClosedBanner(cafeStatus)}
+
       <div className="nav-sticky-capsule">
-        <div className="search-field-modern" data-aos="fade-up">
-          <span className="material-symbols-outlined">search</span>
-          <input
-            type="text"
-            placeholder="What are you craving?"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="search-filter-row" data-aos="fade-up">
+          <div className="search-field-modern">
+            <span className="material-symbols-outlined">search</span>
+            <input
+              type="text"
+              placeholder="What are you craving?"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <label className={`fav-filter-check ${showFavoritesOnly ? "checked" : ""}`}>
+            <input
+              type="checkbox"
+              checked={showFavoritesOnly}
+              onChange={handleToggleFavoritesFilter}
+            />
+            <span className="fav-check-box" aria-hidden="true">
+              <span className="material-symbols-outlined">check</span>
+            </span>
+            <span className="fav-check-label">Favourites</span>
+            {customerdata?.status === 200 && (
+              <span className="fav-check-count">({favoriteIds.length})</span>
+            )}
+          </label>
         </div>
 
         <div className="category-scroll-pill" ref={pillContainerRef} data-aos="fade-up" data-aos-delay="100">
@@ -317,7 +359,7 @@ export default function ViewMenu() {
             className={`cat-item-btn ${selectedCategory === "All" ? "active" : ""}`}
             onClick={() => handleCategoryClick("All")}
           >All</button>
-          {categories.map(cat => (
+          {displayedCategories.map(cat => (
             <button
               key={cat.code}
               ref={(el) => (categoryBtnRefs.current[cat.code] = el)}
@@ -370,9 +412,26 @@ export default function ViewMenu() {
 
         {filteredItems.length === 0 && (
           <div className="no-results-v3">
-            <span className="material-symbols-outlined">restaurant_menu</span>
-            <h2>We couldn't find anything matching your search.</h2>
-            <button className="main-btn mt-20" onClick={() => { setSearchQuery(""); handleCategoryClick("All"); }}>Reset Selection</button>
+            <span className="material-symbols-outlined">
+              {showFavoritesOnly ? "favorite_border" : "restaurant_menu"}
+            </span>
+            <h2>
+              {showFavoritesOnly
+                ? searchQuery.trim()
+                  ? "No favourite items match your search."
+                  : "You haven't added any favourite items yet."
+                : "We couldn't find anything matching your search."}
+            </h2>
+            <button
+              className="main-btn mt-20"
+              onClick={() => {
+                setSearchQuery("");
+                setShowFavoritesOnly(false);
+                handleCategoryClick("All");
+              }}
+            >
+              {showFavoritesOnly ? "Show All Items" : "Reset Selection"}
+            </button>
           </div>
         )}
       </main>

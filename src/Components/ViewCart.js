@@ -22,6 +22,9 @@ export default function ViewCart() {
   const navigate = useNavigate();
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [cafeStatus, setCafeStatus] = useState(null);
+  const [removingIds, setRemovingIds] = useState({});
+  const removalTimersRef = useRef({});
 
   const showPopup = (message, type = "error") => {
     Methods.showPopup(setPopup, popupTimer, message, type, 5000);
@@ -40,6 +43,16 @@ export default function ViewCart() {
       return;
     }
 
+    const loadSettings = async () => {
+      try {
+        const res = await BackendApis.GetSettings();
+        if (res?.status === 200 && res?.data?.cafeStatus) {
+          setCafeStatus(res.data.cafeStatus);
+        }
+      } catch (e) {}
+    };
+    loadSettings();
+
     const handleScroll = () => {
       if (window.scrollY > 400) {
         setShowScrollTop(true);
@@ -49,7 +62,11 @@ export default function ViewCart() {
     };
 
     window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const timers = removalTimersRef.current;
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      Object.values(timers).forEach((t) => clearTimeout(t));
+    };
   }, [navigate]);
 
   const scrollToTop = () => {
@@ -134,11 +151,12 @@ export default function ViewCart() {
   };
 
   const handleRemoveItem = async (foodid) => {
-    const updatedItems = cartItems.filter((item) => item.foodid !== foodid);
-    setCartItems(updatedItems);
-    calculateTotalPrice(updatedItems);
-    Methods.setCookie("addtocart", updatedItems, 30);
+    if (removingIds[foodid]) return;
 
+    // Start iPhone notification slide-left + collapse animation
+    setRemovingIds((prev) => ({ ...prev, [foodid]: true }));
+
+    // Persist removal immediately in background
     const custId = customerdata.data?._id;
     if (custId) {
       BackendApis.RemoveActiveCartItem(custId, 1, foodid).catch((e) =>
@@ -146,14 +164,33 @@ export default function ViewCart() {
       );
     }
 
-    if (updatedItems.length === 0) {
-      setIsCartEmpty(true);
-      setError("Your cart is empty.");
-    }
+    // Remove from state after slide + smooth height collapse completes
+    removalTimersRef.current[foodid] = setTimeout(() => {
+      setCartItems((prev) => {
+        const updatedItems = prev.filter((item) => item.foodid !== foodid);
+        calculateTotalPrice(updatedItems);
+        Methods.setCookie("addtocart", updatedItems, 30);
+        if (updatedItems.length === 0) {
+          setIsCartEmpty(true);
+          setError("Your cart is empty.");
+        }
+        return updatedItems;
+      });
+      setRemovingIds((prev) => {
+        const next = { ...prev };
+        delete next[foodid];
+        return next;
+      });
+      delete removalTimersRef.current[foodid];
+    }, 440);
   };
 
   const handleOrderPlaced = async () => {
     if (isPlacingOrder) return;
+    if (cafeStatus && cafeStatus.isOpen === false) {
+      showPopup(cafeStatus.message || "Cafe is currently closed. Ordering is unavailable right now.", "warning");
+      return;
+    }
     setIsPlacingOrder(true);
 
     try {
@@ -184,6 +221,9 @@ export default function ViewCart() {
           navigate(`/order/summery/${tabledata.data.id}`);
         }, 1200);
       } else {
+        if (response.cafeClosed) {
+          setCafeStatus((prev) => ({ ...(prev || {}), isOpen: false, message: response.message }));
+        }
         showPopup(response.message || "Failed to place order.", "error");
         setIsPlacingOrder(false);
       }
@@ -255,6 +295,7 @@ export default function ViewCart() {
       </header>
 
       <main className="cart-container-v2">
+        {Methods.renderClosedBanner(cafeStatus)}
         {isCartEmpty || cartItems.length === 0 ? (
           <div className="empty-cart-v2" data-aos="zoom-in">
             <span className="material-symbols-outlined">shopping_bag</span>
@@ -276,35 +317,80 @@ export default function ViewCart() {
         ) : (
           <div className="cart-grid-layout">
             <section className="cart-items-column">
-              {cartItems.map((item, idx) => (
-                <div key={item.foodid} className="cart-item-modern" data-aos="fade-up" data-aos-delay={idx * 50}>
-                  <div className="item-thumb">
-                    <img src={item.imageurl} alt={item.foodname} />
-                  </div>
+              {cartItems.map((item, idx) => {
+                const basePrice = parseFloat(item.price) || 0;
+                const qty = Number(item.quantity || 1);
+                const lineTotal = basePrice * qty;
+                const isRemoving = Boolean(removingIds[item.foodid]);
+                return (
+                  <div
+                    key={item.foodid}
+                    className={`cart-item-collapse ${isRemoving ? "removing" : ""}`}
+                  >
+                    <div className="cart-item-collapse-inner">
+                      <div
+                        className={`cart-item-modern ${isRemoving ? "slide-remove-left" : ""}`}
+                        data-aos="fade-up"
+                        data-aos-delay={idx * 50}
+                      >
+                        <div className="item-thumb">
+                          <img src={item.imageurl} alt={item.foodname} />
+                        </div>
 
-                  <div className="item-content">
-                    <div className="item-top-row">
-                      <h3>{item.foodname}</h3>
-                      <button className="delete-icon-btn" onClick={() => handleRemoveItem(item.foodid)}>
-                        <span className="material-symbols-outlined">delete_sweep</span>
-                      </button>
-                    </div>
+                        <div className="item-content">
+                          <div className="item-top-row">
+                            <div className="item-title-block">
+                              <h3>{item.foodname}</h3>
+                              <span className="item-base-price-chip">
+                                Base: ₹{basePrice.toFixed(2)} / each
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="delete-icon-btn"
+                              onClick={() => handleRemoveItem(item.foodid)}
+                              disabled={isRemoving}
+                              aria-label={`Remove ${item.foodname}`}
+                            >
+                              <span className="material-symbols-outlined">delete_sweep</span>
+                            </button>
+                          </div>
 
-                    <div className="item-bottom-row">
-                      <div className="item-price-glow">₹{(parseFloat(item.price) * (item.quantity || 1)).toFixed(2)}</div>
-                      <div className="qty-stepper">
-                        <button onClick={() => handleQuantityChange(item.foodid, item.quantity - 1)}>
-                          <span className="material-symbols-outlined">remove</span>
-                        </button>
-                        <span className="qty-val">{item.quantity}</span>
-                        <button onClick={() => handleQuantityChange(item.foodid, item.quantity + 1)}>
-                          <span className="material-symbols-outlined">add</span>
-                        </button>
+                          <div className="item-bottom-row">
+                            <div className="item-price-stack">
+                              <div className="item-price-glow">₹{lineTotal.toFixed(2)}</div>
+                              {qty > 1 && (
+                                <span className="item-price-calc">
+                                  ₹{basePrice.toFixed(2)} × {qty}
+                                </span>
+                              )}
+                            </div>
+                            <div className="qty-stepper">
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item.foodid, qty - 1)}
+                                disabled={isRemoving || qty <= 1}
+                                aria-label="Decrease quantity"
+                              >
+                                <span className="material-symbols-outlined">remove</span>
+                              </button>
+                              <span className="qty-val">{qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item.foodid, qty + 1)}
+                                disabled={isRemoving}
+                                aria-label="Increase quantity"
+                              >
+                                <span className="material-symbols-outlined">add</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </section>
 
             <aside className="cart-summary-column" data-aos="fade-left">
@@ -335,10 +421,16 @@ export default function ViewCart() {
                   <button
                     className="main-btn width-100 place-order-btn"
                     onClick={handleOrderPlaced}
-                    disabled={isPlacingOrder}
+                    disabled={isPlacingOrder || cafeStatus?.isOpen === false}
                   >
-                    <span className="material-symbols-outlined">check_circle</span>
-                    {isPlacingOrder ? "Placing Order..." : "Place Order"}
+                    <span className="material-symbols-outlined">
+                      {cafeStatus?.isOpen === false ? "schedule" : "check_circle"}
+                    </span>
+                    {cafeStatus?.isOpen === false
+                      ? "Cafe Closed"
+                      : isPlacingOrder
+                      ? "Placing Order..."
+                      : "Place Order"}
                   </button>
 
                   <div className="summary-footer-actions">
