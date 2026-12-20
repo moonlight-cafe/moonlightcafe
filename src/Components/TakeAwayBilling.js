@@ -310,21 +310,36 @@ const TakeAwayBilling = () => {
                                                                                                 </tr>
                                                                                         </thead>
                                                                                         <tbody>
-                                                                                                {orderData?.data.map((item, index) => (
-                                                                                                        <tr key={index}>
-                                                                                                                <td className="common-table-td">
-                                                                                                                        <div className="item-cell">
-                                                                                                                                <span className="item-index">{index + 1}</span>
-                                                                                                                                <span className="item-name">{item.foodname}</span>
-                                                                                                                        </div>
-                                                                                                                </td>
-                                                                                                                <td className="common-table-td">{item.quantity}</td>
-                                                                                                                <td className="common-table-td">₹{item.price}</td>
-                                                                                                                <td className="common-table-td">
-                                                                                                                        ₹{(item.price * item.quantity).toFixed(2)}
-                                                                                                                </td>
-                                                                                                        </tr>
-                                                                                                ))}
+                                                                                                {(() => {
+                                                                                                        const mergedMap = new Map();
+                                                                                                        (orderData?.data || []).forEach((it) => {
+                                                                                                                const price = parseFloat(it.price || 0);
+                                                                                                                const qty = parseInt(it.quantity || 1, 10);
+                                                                                                                const key = it.foodid
+                                                                                                                        ? `${String(it.foodid)}_${price}`
+                                                                                                                        : `${String(it.foodname || "").trim().toLowerCase()}_${price}`;
+                                                                                                                if (mergedMap.has(key)) {
+                                                                                                                        mergedMap.get(key).quantity += qty;
+                                                                                                                } else {
+                                                                                                                        mergedMap.set(key, { ...it, price, quantity: qty });
+                                                                                                                }
+                                                                                                        });
+                                                                                                        return Array.from(mergedMap.values()).map((item, index) => (
+                                                                                                                <tr key={item.foodid || index}>
+                                                                                                                        <td className="common-table-td">
+                                                                                                                                <div className="item-cell">
+                                                                                                                                        <span className="item-index">{index + 1}</span>
+                                                                                                                                        <span className="item-name">{item.foodname}</span>
+                                                                                                                                </div>
+                                                                                                                        </td>
+                                                                                                                        <td className="common-table-td">{item.quantity}</td>
+                                                                                                                        <td className="common-table-td">₹{item.price}</td>
+                                                                                                                        <td className="common-table-td">
+                                                                                                                                ₹{(item.price * item.quantity).toFixed(2)}
+                                                                                                                        </td>
+                                                                                                                </tr>
+                                                                                                        ));
+                                                                                                })()}
                                                                                         </tbody>
                                                                                 </table>
                                                                         </div>

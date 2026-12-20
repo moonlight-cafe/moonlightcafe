@@ -196,6 +196,7 @@ export default function ViewCart() {
     try {
       const cartData = {
         customerid: customerdata.data._id,
+        servicetype: 1,
         data: cartItems.map((item) => ({
           foodid: item.foodid,
           foodcode: item.foodcode || "",
@@ -341,8 +342,8 @@ export default function ViewCart() {
                           <div className="item-top-row">
                             <div className="item-title-block">
                               <h3>{item.foodname}</h3>
-                              <span className="item-base-price-chip">
-                                Base: ₹{basePrice.toFixed(2)} / each
+                              <span className="item-unit-price">
+                                ₹{basePrice.toFixed(2)} each
                               </span>
                             </div>
                             <button
@@ -351,20 +352,15 @@ export default function ViewCart() {
                               onClick={() => handleRemoveItem(item.foodid)}
                               disabled={isRemoving}
                               aria-label={`Remove ${item.foodname}`}
+                              title="Remove item"
                             >
-                              <span className="material-symbols-outlined">delete_sweep</span>
+                              <span className="material-symbols-outlined">delete_outline</span>
                             </button>
                           </div>
 
+                          <div className="item-divider" />
+
                           <div className="item-bottom-row">
-                            <div className="item-price-stack">
-                              <div className="item-price-glow">₹{lineTotal.toFixed(2)}</div>
-                              {qty > 1 && (
-                                <span className="item-price-calc">
-                                  ₹{basePrice.toFixed(2)} × {qty}
-                                </span>
-                              )}
-                            </div>
                             <div className="qty-stepper">
                               <button
                                 type="button"
@@ -383,6 +379,15 @@ export default function ViewCart() {
                               >
                                 <span className="material-symbols-outlined">add</span>
                               </button>
+                            </div>
+
+                            <div className="item-price-inline">
+                              {qty > 1 && (
+                                <span className="item-price-calc">
+                                  ₹{basePrice.toFixed(2)} × {qty} =
+                                </span>
+                              )}
+                              <div className="item-price-glow">₹{lineTotal.toFixed(2)}</div>
                             </div>
                           </div>
                         </div>
