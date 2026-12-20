@@ -222,7 +222,7 @@
 .cart-item-collapse {
     display: grid;
     grid-template-rows: 1fr;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
     transition:
         grid-template-rows 0.3s cubic-bezier(0.32, 0.72, 0, 1) 0.12s,
         margin-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1) 0.12s,
@@ -248,17 +248,20 @@
 
 .cart-item-modern {
     display: flex;
-    gap: 24px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    padding: 24px;
-    border-radius: 30px;
+    align-items: center;
+    gap: 20px;
+    background:
+        radial-gradient(circle at top right, rgba(71, 217, 168, 0.08), transparent 46%),
+        rgba(14, 18, 16, 0.62);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 18px;
+    border-radius: 24px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
     transition:
         transform 0.32s cubic-bezier(0.36, 0, 0.66, -0.25),
-        opacity 0.26s ease,
-        background 0.3s ease,
-        border-color 0.3s ease,
-        box-shadow 0.3s ease;
+        opacity 0.26s ease;
     will-change: transform, opacity;
 }
 
@@ -270,18 +273,14 @@
     box-shadow: 0 0 28px rgba(255, 71, 87, 0.2);
 }
 
-.cart-item-modern:hover {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(71, 217, 168, 0.2);
-}
-
 .item-thumb {
-    width: 140px;
-    height: 140px;
-    border-radius: 20px;
+    width: 112px;
+    height: 112px;
+    border-radius: 18px;
     overflow: hidden;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .item-thumb img {
@@ -294,8 +293,8 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 5px 0;
+    justify-content: center;
+    gap: 12px;
     min-width: 0;
 }
 
@@ -310,132 +309,163 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 7px;
+    gap: 4px;
     min-width: 0;
     flex: 1;
 }
 
 .item-top-row h3 {
-    font-size: 1.55rem;
-    color: #fff;
+    font-size: 1.32rem;
+    color: #ffffff;
     font-weight: 700;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.35px;
     margin: 0;
     text-align: left;
     min-width: 0;
     word-break: break-word;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
-.item-base-price-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    color: rgba(255, 255, 255, 0.78);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    white-space: nowrap;
+.item-unit-price {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.56);
+    letter-spacing: 0.2px;
+}
+
+.item-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
 }
 
 .delete-icon-btn {
-    background: rgba(255, 71, 87, 0.08);
-    border: 1px solid rgba(255, 71, 87, 0.2);
-    color: rgba(255, 71, 87, 0.8);
+    width: 34px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.48);
     cursor: pointer;
-    transition: all 0.25s ease;
-    padding: 7px;
-    border-radius: 12px;
+    padding: 0;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    transition: color 0.25s ease-in, background-color 0.25s ease-in, border-color 0.25s ease-in;
+}
+
+.delete-icon-btn .material-symbols-outlined {
+    font-size: 19px;
 }
 
 .delete-icon-btn:hover:not(:disabled) {
     color: #ff4757;
-    background: rgba(255, 71, 87, 0.18);
-    border-color: rgba(255, 71, 87, 0.45);
-    transform: scale(1.06);
+    background: rgba(255, 71, 87, 0.14);
+    border-color: rgba(255, 71, 87, 0.38);
 }
 
 .delete-icon-btn:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.45;
 }
 
 .item-bottom-row {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.item-price-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    min-width: 0;
-}
-
-.item-price-glow {
-    font-size: 1.7rem;
-    font-weight: 800;
-    color: var(--primary);
-    line-height: 1.1;
-}
-
-.item-price-calc {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.55);
-    letter-spacing: 0.2px;
-}
-
-.qty-stepper {
-    display: flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 100px;
-    padding: 6px;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
-.qty-stepper button {
-    width: 36px;
+.item-price-inline {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.item-price-calc {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.item-price-glow {
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.1;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+}
+
+.qty-stepper {
+    display: inline-flex;
+    align-items: stretch;
     height: 36px;
-    border-radius: 50%;
+    background: rgba(71, 217, 168, 0.06);
+    border: 1px solid rgba(71, 217, 168, 0.32);
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.qty-stepper button {
+    width: 34px;
+    height: 100%;
     border: none;
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    display: flex;
+    border-radius: 0;
+    background: transparent;
+    color: var(--primary);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s;
+    padding: 0;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.qty-stepper button .material-symbols-outlined {
+    font-size: 18px;
 }
 
 .qty-stepper button:hover:not(:disabled) {
     background: var(--primary);
-    color: #000;
+    color: #091310;
+}
+
+.qty-stepper button:active:not(:disabled) {
+    transform: scale(0.9);
 }
 
 .qty-stepper button:disabled {
-    opacity: 0.35;
+    color: rgba(255, 255, 255, 0.25);
     cursor: not-allowed;
 }
 
 .qty-val {
-    font-size: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: 0 6px;
+    font-size: 0.96rem;
     font-weight: 700;
-    min-width: 30px;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    color: #fff;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 1px solid rgba(71, 217, 168, 0.2);
+    border-right: 1px solid rgba(71, 217, 168, 0.2);
+    user-select: none;
 }
 
 /* SUMMARY COLUMN */
@@ -908,7 +938,7 @@
         align-items: center;
     }
 
-    .context-board-intro > span {
+    .context-board-intro>span {
         width: 44px;
         height: 44px;
         font-size: 22px;
@@ -985,7 +1015,7 @@
     .item-content {
         flex: 1;
         min-width: 0;
-        gap: 10px;
+        gap: 9px;
         padding: 0;
     }
 
@@ -1001,11 +1031,13 @@
     }
 
     .delete-icon-btn {
-        padding: 2px;
+        width: 32px;
+        height: 32px;
+        padding: 0;
     }
 
-    .delete-icon-btn span {
-        font-size: 22px !important;
+    .delete-icon-btn .material-symbols-outlined {
+        font-size: 18px !important;
     }
 
     .item-bottom-row {
@@ -1020,28 +1052,26 @@
         margin-bottom: 16px;
     }
 
-    .item-base-price-chip {
-        font-size: 0.72rem;
-        padding: 2px 8px;
+    .item-unit-price {
+        font-size: 0.74rem;
     }
 
     .qty-stepper {
-        padding: 5px;
-        gap: 8px;
+        height: 34px;
+        border-radius: 10px;
     }
 
     .qty-stepper button {
         width: 32px;
-        height: 32px;
     }
 
     .qty-stepper button span {
-        font-size: 18px !important;
+        font-size: 17px !important;
     }
 
     .qty-val {
-        font-size: 1.05rem;
-        min-width: 24px;
+        font-size: 0.94rem;
+        min-width: 32px;
     }
 
     .cart-summary-column {
@@ -1179,7 +1209,7 @@
         margin-bottom: 12px;
     }
 
-    .context-board-intro > span {
+    .context-board-intro>span {
         width: 36px;
         height: 36px;
         font-size: 18px;
@@ -1230,7 +1260,7 @@
     }
 
     .cart-items-column {
-        gap: 12px;
+        gap: 0;
     }
 
     .cart-item-modern {
@@ -1250,7 +1280,7 @@
     }
 
     .item-content {
-        gap: 8px;
+        gap: 7px;
     }
 
     .item-top-row {
@@ -1267,10 +1297,6 @@
         overflow: hidden;
     }
 
-    .delete-icon-btn span {
-        font-size: 20px !important;
-    }
-
     .item-price-glow {
         font-size: 1.18rem;
     }
@@ -1283,9 +1309,18 @@
         gap: 4px;
     }
 
-    .item-base-price-chip {
+    .item-unit-price {
         font-size: 0.68rem;
-        padding: 2px 7px;
+    }
+
+    .delete-icon-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+    }
+
+    .delete-icon-btn .material-symbols-outlined {
+        font-size: 16px !important;
     }
 
     .item-price-calc {
@@ -1293,14 +1328,12 @@
     }
 
     .qty-stepper {
-        padding: 3px;
-        gap: 6px;
-        border-radius: 50px;
+        height: 30px;
+        border-radius: 9px;
     }
 
     .qty-stepper button {
         width: 28px;
-        height: 28px;
     }
 
     .qty-stepper button span {
@@ -1308,8 +1341,8 @@
     }
 
     .qty-val {
-        font-size: 0.95rem;
-        min-width: 20px;
+        font-size: 0.88rem;
+        min-width: 28px;
     }
 
     .checkout-panel {
@@ -1429,14 +1462,17 @@
         font-size: 1.05rem;
     }
 
+    .qty-stepper {
+        height: 28px;
+    }
+
     .qty-stepper button {
         width: 25px;
-        height: 25px;
     }
 
     .qty-val {
-        font-size: 0.88rem;
-        min-width: 16px;
+        font-size: 0.84rem;
+        min-width: 24px;
     }
 
     .checkout-inline-stat-strong {
